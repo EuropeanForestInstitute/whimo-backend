@@ -3,6 +3,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from authlib.integrations.base_client import OAuthError
+from django.test import override_settings
 from django.urls import reverse
 from pytest_mock import MockerFixture
 from syrupy import SnapshotAssertion
@@ -18,6 +19,7 @@ from whimo.db.models import Gadget, User
 pytestmark = [pytest.mark.django_db]
 
 
+@override_settings(OAUTH_GOOGLE_ID_TOKEN_AUDIENCES=["google-client"])
 class TestGoogleLogin:
     URL = reverse("google_login")
 
@@ -111,7 +113,14 @@ class TestGoogleLogin:
         assert data_response.data.access
         assert data_response.data.refresh
 
-        mock_google_client.parse_id_token.assert_called_once_with(token={"id_token": "valid-token"}, nonce="test-nonce")
+        mock_google_client.parse_id_token.assert_called_once_with(
+            token={"id_token": "valid-token"},
+            nonce="test-nonce",
+            claims_options={
+                "iss": {"essential": True, "values": ["https://accounts.google.com", "accounts.google.com"]},
+                "aud": {"essential": True, "values": ["google-client"]},
+            },
+        )
 
     def test_oauth_parsing_error(self, client: APIClient, mocker: MockerFixture, snapshot: SnapshotAssertion) -> None:
         # Arrange

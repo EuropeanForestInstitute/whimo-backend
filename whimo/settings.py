@@ -292,6 +292,14 @@ OAUTH_APPLE_CLIENT_ID = env.str("OAUTH_APPLE_CLIENT_ID", default="")
 
 OAUTH_APPLE_CLIENT_SECRET = env.str("OAUTH_APPLE_CLIENT_SECRET", default="")
 
+OAUTH_GOOGLE_ID_TOKEN_AUDIENCES = [
+    audience.strip() for audience in env.list("OAUTH_GOOGLE_ID_TOKEN_AUDIENCES", default=[]) if audience.strip()
+] or [audience for audience in (OAUTH_GOOGLE_CLIENT_ID,) if audience]
+
+OAUTH_APPLE_ID_TOKEN_AUDIENCES = [
+    audience.strip() for audience in env.list("OAUTH_APPLE_ID_TOKEN_AUDIENCES", default=[]) if audience.strip()
+] or [audience for audience in (OAUTH_APPLE_CLIENT_ID,) if audience]
+
 # Email
 # ______________________________________________________________________________________________________________________
 
