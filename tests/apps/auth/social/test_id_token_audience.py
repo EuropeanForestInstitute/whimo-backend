@@ -11,6 +11,7 @@ from whimo.auth.social.schemas.requests import OAuthIdTokenRequest
 from whimo.auth.social.service import OAuthService
 
 
+@pytest.mark.django_db
 @pytest.mark.parametrize("provider", [OAuthProvider.GOOGLE, OAuthProvider.APPLE])
 @pytest.mark.parametrize(
     ("audiences", "claims"),
