@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from authlib.integrations.base_client import OAuthError
-from django.test import override_settings
 from django.urls import reverse
+from pytest_django.fixtures import SettingsWrapper
 from pytest_mock import MockerFixture
 from syrupy import SnapshotAssertion
 
@@ -19,9 +19,12 @@ from whimo.db.models import Gadget, User
 pytestmark = [pytest.mark.django_db]
 
 
-@override_settings(OAUTH_GOOGLE_ID_TOKEN_AUDIENCES=["google-client"])
 class TestGoogleLogin:
     URL = reverse("google_login")
+
+    @pytest.fixture(autouse=True)
+    def configure_audience(self, settings: SettingsWrapper) -> None:
+        settings.OAUTH_GOOGLE_ID_TOKEN_AUDIENCES = ["google-client"]
 
     def test_user_exists(self, client: APIClient, mock_id_token: MagicMock) -> None:
         # Arrange

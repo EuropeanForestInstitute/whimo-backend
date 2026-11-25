@@ -3,8 +3,8 @@ from unittest.mock import MagicMock
 
 import pytest
 from authlib.integrations.base_client import OAuthError
-from django.test import override_settings
 from django.urls import reverse
+from pytest_django.fixtures import SettingsWrapper
 from pytest_mock import MockerFixture
 from syrupy import SnapshotAssertion
 
@@ -20,9 +20,12 @@ from whimo.db.models import Gadget, User
 pytestmark = [pytest.mark.django_db]
 
 
-@override_settings(OAUTH_APPLE_ID_TOKEN_AUDIENCES=["apple-client"])
 class TestAppleLogin:
     URL = reverse("apple_login")
+
+    @pytest.fixture(autouse=True)
+    def configure_audience(self, settings: SettingsWrapper) -> None:
+        settings.OAUTH_APPLE_ID_TOKEN_AUDIENCES = ["apple-client"]
 
     def test_oauth_client_is_registered_as_apple(self, mocker: MockerFixture) -> None:
         # Arrange
