@@ -3,6 +3,7 @@ from uuid import UUID
 from django.contrib import admin, messages
 from django.db.models import QuerySet
 from django.http import HttpRequest, HttpResponse
+from django.urls import URLPattern, path
 from django.utils.safestring import SafeString
 from django.utils.translation import gettext_lazy as _
 from import_export.admin import ExportActionMixin
@@ -12,6 +13,7 @@ from unfold.contrib.filters.admin import AllValuesCheckboxFilter, AutocompleteSe
 from unfold.contrib.import_export.forms import ExportForm
 from unfold.decorators import action, display
 
+from whimo.contrib.admin.qr_cards import FarmQrCardsDownloadView, FarmQrCardsResultView, FarmQrCardsView
 from whimo.contrib.utils import (
     HarvestSeasonStatusFilter,
     ReadOnlyAdminMixin,
@@ -73,6 +75,26 @@ class TransactionAdmin(ReadOnlyAdminMixin, ModelAdmin, ExportActionMixin, Simple
 
     readonly_fields = ("id", "created_at", "updated_at")
     autocomplete_fields = ("commodity", "harvest_season", "seller", "buyer")
+
+    def get_urls(self) -> list[URLPattern]:
+        return [
+            path(
+                "farm-qr-cards/",
+                self.admin_site.admin_view(FarmQrCardsView.as_view(model_admin=self)),
+                name="db_transaction_farm_qr_cards",
+            ),
+            path(
+                "farm-qr-cards/<uuid:task_id>/",
+                self.admin_site.admin_view(FarmQrCardsResultView.as_view(model_admin=self)),
+                name="db_transaction_farm_qr_cards_result",
+            ),
+            path(
+                "farm-qr-cards/<uuid:task_id>/download/",
+                self.admin_site.admin_view(FarmQrCardsDownloadView.as_view(model_admin=self)),
+                name="db_transaction_farm_qr_cards_download",
+            ),
+            *super().get_urls(),
+        ]
 
     def get_export_queryset(self, request: HttpRequest) -> QuerySet[Transaction]:
         return (

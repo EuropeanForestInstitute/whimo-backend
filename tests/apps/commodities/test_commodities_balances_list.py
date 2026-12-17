@@ -60,9 +60,10 @@ class TestCommoditiesBalancesList:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select count
-        # 4. select entities (with has_recipe annotation)
-        assert len(queries) == 4, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select count
+        # 5. select entities (with has_recipe annotation)
+        assert len(queries) == 5, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison
 
     def test_search_by_commodity_name(
         self,

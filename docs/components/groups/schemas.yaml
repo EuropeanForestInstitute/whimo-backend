@@ -1,0 +1,301 @@
+GroupMemberStatus:
+  type: string
+  description: |
+    invited and requested are pending. cancelled is a join request the user withdrew. declined is an
+    invitation the invitee declined or a join request an admin rejected. left and removed end an active
+    membership.
+  enum: [ invited, requested, active, declined, cancelled, left, removed ]
+
+GroupStatus:
+  type: string
+  description: inactive means the last member left; the group can be restored for 10 days
+  enum: [ active, inactive ]
+
+GroupEventType:
+  type: string
+  enum: [ created, joined, left, removed, made_admin, renamed ]
+
+GroupRefDTO:
+  type: object
+  description: Short reference to a group, used wherever another object points to one
+  properties:
+    code:
+      type: string
+      description: Group ID, unique and shown to users
+      examples: [ 9F3A12BC ]
+    name:
+      type: [ string, 'null' ]
+      description: Group name, optional and not unique
+      examples: [ Kilimo Coop ]
+
+GroupSummaryDTO:
+  allOf:
+    - $ref: '#/GroupRefDTO'
+    - type: object
+      description: Group info shown on invitations and admin offers
+      properties:
+        created_at:
+          type: string
+          format: date-time
+        members_count:
+          type: integer
+          description: Number of active members
+
+GroupPersonDTO:
+  type: object
+  description: A user as seen inside a group
+  properties:
+    username:
+      type: string
+      description: User ID
+      examples: [ 7fda78c4 ]
+    name:
+      type: [ string, 'null' ]
+      description: Name of the person in the group
+      examples: [ Alice ]
+
+GroupDTO:
+  allOf:
+    - $ref: '#/GroupSummaryDTO'
+    - type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/GroupStatus'
+        is_admin:
+          type: boolean
+          description: Whether the caller is an admin of the group
+        join_requests_count:
+          type: [ integer, 'null' ]
+          description: Pending join requests. Null for members who are not admins
+        unseen_join_requests_count:
+          type: [ integer, 'null' ]
+          description: |
+            Pending join requests no admin has opened yet, for the blue indicator; the indicator is grey when
+            this is 0 and join_requests_count is not. Null for members who are not admins
+        invitations_count:
+          type: integer
+          description: Pending invitations sent by the group, shown in the Invited tab
+
+GroupAdminOfferDTO:
+  type: object
+  description: Offer to become an admin of the caller's group
+  properties:
+    group:
+      $ref: '#/GroupSummaryDTO'
+    offered_by:
+      $ref: '#/GroupPersonDTO'
+    offered_at:
+      type: string
+      format: date-time
+
+GroupJoinRequestDTO:
+  type: object
+  description: The caller's own pending join request
+  properties:
+    id:
+      type: string
+      format: uuid
+    group:
+      $ref: '#/GroupRefDTO'
+    name:
+      type: string
+      description: Name the caller gave for this group
+    created_at:
+      type: string
+      format: date-time
+    resent_at:
+      type: [ string, 'null' ]
+      format: date-time
+    ends_inactive_group:
+      type: boolean
+      description: Acceptance will end access to the caller's inactive group; show the warning
+
+GroupInactiveDTO:
+  type: object
+  description: A group the caller made inactive by leaving as its last member
+  properties:
+    group:
+      $ref: '#/GroupRefDTO'
+    inactive_since:
+      type: string
+      format: date-time
+    restorable_until:
+      type: string
+      format: date-time
+      description: End of the 10-day grace period for Restore access and Download group data
+
+GroupRemovalDTO:
+  type: object
+  description: Removal the caller has not seen yet, for the popup on the next app open
+  properties:
+    group:
+      $ref: '#/GroupRefDTO'
+    removed_at:
+      type: string
+      format: date-time
+
+GroupAccountStatusDTO:
+  type: object
+  description: |
+    Everything the app needs to choose the Group account screen and the Home badge. At most one of group
+    and join_request is set. Without both the user is in the personal account.
+  properties:
+    group:
+      oneOf:
+        - $ref: '#/GroupDTO'
+        - type: 'null'
+      description: The caller's group while they are an active member
+    member_id:
+      type: [ string, 'null' ]
+      format: uuid
+      description: The caller's membership in that group
+    admin_offer:
+      oneOf:
+        - $ref: '#/GroupAdminOfferDTO'
+        - type: 'null'
+    join_request:
+      oneOf:
+        - $ref: '#/GroupJoinRequestDTO'
+        - type: 'null'
+    inactive_group:
+      oneOf:
+        - $ref: '#/GroupInactiveDTO'
+        - type: 'null'
+    removal:
+      oneOf:
+        - $ref: '#/GroupRemovalDTO'
+        - type: 'null'
+    invitations_count:
+      type: integer
+      description: Pending invitations addressed to the caller
+  required: [ group, member_id, admin_offer, join_request, inactive_group, removal, invitations_count ]
+
+GroupMemberDTO:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Identifier of the membership, invitation or join request
+    user_id:
+      type: [ string, 'null' ]
+      format: uuid
+      description: Identifier of the user, for the created_by_id transaction filter. Null for an invitation sent by email or phone until it is accepted
+    username:
+      type: [ string, 'null' ]
+      description: User ID. Null for an invitation sent by email or phone until it is accepted
+      examples: [ 7fda78c4 ]
+    name:
+      type: [ string, 'null' ]
+      description: Name of the member in this group. Null until an invitation is accepted
+    invited_contact:
+      type: [ string, 'null' ]
+      description: Email or phone an invitation was sent to. Admins only
+    is_admin:
+      type: boolean
+    admin_offered_at:
+      type: [ string, 'null' ]
+      format: date-time
+      description: When an admin offer was sent and is still pending
+    status:
+      $ref: '#/GroupMemberStatus'
+    created_at:
+      type: string
+      format: date-time
+      description: When the membership, request or invitation was created
+    joined_at:
+      type: [ string, 'null' ]
+      format: date-time
+
+GroupMemberProfileDTO:
+  allOf:
+    - $ref: '#/GroupMemberDTO'
+    - type: object
+      properties:
+        email:
+          type: [ string, 'null' ]
+          description: Verified email of the member's account
+        phone:
+          type: [ string, 'null' ]
+          description: Verified phone of the member's account
+        transactions_count:
+          type: integer
+          description: Group transactions registered by this member
+        last_synced_at:
+          type: [ string, 'null' ]
+          format: date-time
+          description: |
+            Last time the member's app synced with the group: uploaded a transaction or loaded the group
+            transactions. A long gap means they may hold transactions that are not synced yet. Shown in
+            the profile and in the remove warning
+
+GroupJoinRequestAdminDTO:
+  allOf:
+    - $ref: '#/GroupMemberDTO'
+    - type: object
+      description: A join request as an admin sees it
+      properties:
+        is_seen:
+          type: boolean
+          description: Whether an admin has opened this request
+        is_available:
+          type: boolean
+          description: False once the user cancelled the request or another admin decided it; show it without buttons
+        email:
+          type: [ string, 'null' ]
+          description: Verified email. Only in the request details
+        phone:
+          type: [ string, 'null' ]
+          description: Verified phone. Only in the request details
+
+GroupInvitationDTO:
+  type: object
+  description: An invitation as the invitee sees it
+  properties:
+    id:
+      type: string
+      format: uuid
+    group:
+      $ref: '#/GroupSummaryDTO'
+    invited_by:
+      $ref: '#/GroupPersonDTO'
+    created_at:
+      type: string
+      format: date-time
+    status:
+      $ref: '#/GroupMemberStatus'
+    can_accept:
+      type: boolean
+      description: False while the caller is in a group or once the invitation is no longer available; show it without buttons
+    blocked_reason:
+      type: [ string, 'null' ]
+      enum: [ in_group, no_longer_available, null ]
+    ends_inactive_group:
+      type: boolean
+      description: Accepting ends access to the caller's inactive group; show the warning
+
+GroupEventDTO:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    type:
+      $ref: '#/GroupEventType'
+    created_at:
+      type: string
+      format: date-time
+    actor:
+      $ref: '#/GroupPersonDTO'
+      description: Who did it. For removed and made_admin this is the admin, for the other types the member themself
+    member:
+      oneOf:
+        - $ref: '#/GroupPersonDTO'
+        - type: 'null'
+      description: The member removed or made admin, for removed and made_admin only
+    group_name:
+      type: [ string, 'null' ]
+      description: Group name after the event, for created and renamed

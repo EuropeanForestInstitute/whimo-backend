@@ -14,6 +14,9 @@ from whimo.db.models import (
     Balance,
     Commodity,
     CommodityGroup,
+    Group,
+    GroupEvent,
+    GroupMember,
     HarvestSeason,
     Notification,
     NotificationSettings,
@@ -27,6 +30,7 @@ pytest_plugins = [
     "tests.factories.balances",
     "tests.factories.commodities",
     "tests.factories.conversions",
+    "tests.factories.groups",
     "tests.factories.harvest_seasons",
     "tests.factories.notifications",
     "tests.factories.transactions",
@@ -83,6 +87,10 @@ def reset_test_mode_activity(request: pytest.FixtureRequest) -> Iterator[None]:
         Balance.objects.using("test_mode").all().delete()
         Notification.objects.using("test_mode").all().delete()
         NotificationSettings.objects.using("test_mode").all().delete()
+        GroupEvent.objects.using("test_mode").all().delete()
+        GroupMember.objects.using("test_mode").update(invited_by=None, admin_offered_by=None)
+        GroupMember.objects.using("test_mode").all().delete()
+        Group.objects.using("test_mode").all().delete()
 
     yield
 

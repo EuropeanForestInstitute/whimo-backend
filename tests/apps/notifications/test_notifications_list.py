@@ -13,12 +13,14 @@ from freezegun.api import FrozenDateTimeFactory
 from pytest_mock import MockerFixture
 from syrupy import SnapshotAssertion
 
+from tests.factories.groups import GroupMemberFactory
 from tests.factories.notifications import NotificationFactory
 from tests.factories.users import UserFactory
 from tests.helpers.clients import APIClient
 from tests.helpers.constants import DEFAULT_DATETIME, MEDIUM_BATCH_SIZE, SMALL_BATCH_SIZE
 from tests.helpers.utils import queries_to_str
 from whimo.common.schemas.base import PaginatedDataResponse
+from whimo.db.enums.groups import GroupMemberStatus
 from whimo.db.enums.notifications import NotificationStatus, NotificationType
 from whimo.notifications.schemas.dto import NotificationDTO
 from whimo.notifications.services.notifications_push import NotificationsPushService
@@ -505,3 +507,31 @@ class TestNotificationsPushService:
 
         mock_gcm_delay.assert_called_once()
         mock_apns_delay.assert_called_once()
+
+    @pytest.mark.parametrize(
+        ("in_group", "is_group_notification", "notification_type", "sent"),
+        [
+            (True, True, NotificationType.TRANSACTION_PENDING, True),
+            (True, False, NotificationType.TRANSACTION_PENDING, False),
+            (True, False, NotificationType.GEODATA_MISSING, True),
+            (False, True, NotificationType.GEODATA_MISSING, False),
+            (False, False, NotificationType.TRANSACTION_PENDING, True),
+        ],
+    )
+    def test_push_follows_the_current_context(
+        self,
+        mocker: MockerFixture,
+        in_group: bool,
+        is_group_notification: bool,
+        notification_type: NotificationType,
+        sent: bool,
+    ) -> None:
+        member = GroupMemberFactory.create(status=GroupMemberStatus.ACTIVE if in_group else GroupMemberStatus.LEFT)
+        notification = NotificationFactory.create(
+            received_by=member.user, type=notification_type, group=member.group if is_group_notification else None
+        )
+        mock_gcm_delay = mocker.patch("whimo.contrib.tasks.notifications.send_gcm_push.delay")
+
+        NotificationsPushService.send_push([notification.id])
+
+        assert mock_gcm_delay.called is sent

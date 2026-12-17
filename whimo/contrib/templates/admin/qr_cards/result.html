@@ -1,0 +1,53 @@
+{% extends "admin/base_site.html" %}
+
+{% load i18n unfold %}
+
+{% block extrahead %}
+    {{ block.super }}
+
+    {% if not result.ready %}
+        <meta http-equiv="refresh" content="3">
+    {% endif %}
+{% endblock %}
+
+{% block custom_breadcrumbs %}
+    {% url "admin:db_transaction_farm_qr_cards" as link %}
+    {% include "unfold/helpers/breadcrumb_item.html" with link=link name=title %}
+    {% translate "Result" as name %}
+    {% include "unfold/helpers/breadcrumb_item.html" with link="" name=name %}
+{% endblock %}
+
+{% block content %}
+    {% if not result.ready %}
+        {% include "unfold/helpers/messages/info.html" with message=_("The cards are being generated, this page refreshes on its own.") %}
+    {% elif result.failed %}
+        {% include "unfold/helpers/messages/error.html" with message=result.result %}
+    {% else %}
+        {% if result.result.cards %}
+            {% blocktranslate asvar summary count cards=result.result.cards with pages=result.result.pages %}{{ cards }} card on {{ pages }} page{% plural %}{{ cards }} cards on {{ pages }} pages{% endblocktranslate %}
+            {% include "unfold/helpers/messages/success.html" with message=summary %}
+        {% else %}
+            {% include "unfold/helpers/messages/warning.html" with message=_("No row made it to a card, fix the rows below and try again.") %}
+        {% endif %}
+
+        <div class="flex flex-row gap-2 mb-8">
+            {% if result.result.path %}
+                {% url "admin:db_transaction_farm_qr_cards_download" task_id=result.id as download_link %}
+                {% component "unfold/components/button.html" with href=download_link %}
+                    <span class="material-symbols-outlined">download</span>
+                    {% translate "Download PDF" %}
+                {% endcomponent %}
+            {% endif %}
+
+            {% url "admin:db_transaction_farm_qr_cards" as form_link %}
+            {% component "unfold/components/button.html" with href=form_link variant="default" %}
+                {% translate "Generate more" %}
+            {% endcomponent %}
+        </div>
+
+        {% if rejected_table.rows %}
+            {% blocktranslate asvar rejected_title count counter=rejected_table.rows|length %}{{ counter }} row rejected{% plural %}{{ counter }} rows rejected{% endblocktranslate %}
+            {% component "unfold/components/table.html" with table=rejected_table title=rejected_title striped=1 %}{% endcomponent %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

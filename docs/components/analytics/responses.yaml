@@ -269,4 +269,4 @@ UserMetrics:
       type: integer
       description: Number of location files uploaded by the user
       example: 12
-      minimum: 0 
+      minimum: 0

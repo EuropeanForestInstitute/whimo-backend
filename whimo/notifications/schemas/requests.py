@@ -16,6 +16,7 @@ class NotificationListRequest(PaginationRequest):
     created_at_from: datetime | None = None
     created_at_to: datetime | None = None
     created_by_id: UUID | None = None
+    group_id: UUID | None = None
 
 
 class NotificationStatusUpdateRequest(BaseRequest):

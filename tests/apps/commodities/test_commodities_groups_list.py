@@ -70,10 +70,11 @@ class TestCommoditiesGroupsList:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select count
-        # 4. select entities
-        # 5. prefetch related entities (with has_recipe annotation)
-        assert len(queries) == 5, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select count
+        # 5. select entities
+        # 6. prefetch related entities (with has_recipe annotation)
+        assert len(queries) == 6, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison  # noqa: PLR2004 Magic value used in comparison
 
     def test_balance_sums_every_harvest_season(
         self,

@@ -54,6 +54,8 @@ class NotificationAdmin(ReadOnlyAdminMixin, ModelAdmin, SimpleHistoryAdmin):
             icon = "close"
         elif obj.type == NotificationType.TRANSACTION_EXPIRED:
             icon = "event_busy"
+        elif obj.type.startswith("group_"):
+            icon = "group"
         else:
             icon = "question_mark"
 

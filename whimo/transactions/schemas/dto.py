@@ -9,6 +9,7 @@ from whimo.commodities.schemas.dto import CommodityWithGroupDTO
 from whimo.common.schemas.dto import BaseModelDTO
 from whimo.db.enums import TransactionAction, TransactionLocation, TransactionStatus, TransactionType
 from whimo.db.enums.transactions import TransactionTraceability
+from whimo.groups.schemas.dto import GroupRefDTO
 from whimo.harvest_seasons.schemas.dto import HarvestSeasonDTO
 from whimo.users.schemas.dto import UserDTO
 
@@ -19,6 +20,7 @@ class TransactionDTO(BaseModelDTO):
     created_at: datetime | None
 
     type: TransactionType
+    group_id: UUID | None
     status: TransactionStatus
     action: TransactionAction | None
     traceability: TransactionTraceability | None
@@ -42,8 +44,34 @@ class TransactionDTO(BaseModelDTO):
     updated_at: datetime
 
     seller: UserDTO | None
+    seller_group: GroupRefDTO | None
     buyer: UserDTO | None
-    created_by_id: UUID
+    buyer_group: GroupRefDTO | None
+    created_by_id: UUID | None
+    created_by_username: str | None
+    created_by_name: str | None
+
+
+class ConversionItemDTO(BaseModelDTO):
+    commodity: CommodityWithGroupDTO
+    volume: FloatDecimal
+
+
+class ConversionTransactionDTO(BaseModel):
+    group_id: UUID
+    created_at: datetime
+
+    type: TransactionType
+    status: TransactionStatus
+    traceability: TransactionTraceability | None
+
+    harvest_season: HarvestSeasonDTO
+    inputs: list[ConversionItemDTO]
+    outputs: list[ConversionItemDTO]
+
+    created_by_id: UUID | None
+    created_by_username: str | None
+    created_by_name: str | None
 
 
 class TransactionStatusUpdateDTO(BaseModel):

@@ -114,6 +114,18 @@ ConversionCreateRequest:
             type: string
             format: uuid
             description: ID of the conversion recipe to use
+          client_created_at:
+            type: string
+            format: date-time
+            nullable: true
+            description: When the conversion was made on the device. Same rule as for the other transactions
+          client_request_id:
+            type: string
+            format: uuid
+            nullable: true
+            description: |
+              ID the app generates once per queued conversion. A repeated request with the same ID returns the
+              conversion created by the first one and creates nothing new
           harvest_season_id:
             type: string
             format: uuid

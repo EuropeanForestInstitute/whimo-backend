@@ -1,0 +1,92 @@
+GroupConflictError:
+  description: |
+    The group action conflicts with the current state.
+
+    - groups.already_member: the caller is already an active member of a group.
+    - groups.request_pending: the caller already has a pending join request; cancel it first.
+    - groups.user_already_member: the invitee is already a member of this group or already invited to it.
+    - groups.no_longer_available: the invitation, join request or admin offer was cancelled or already decided.
+    - groups.already_admin: the member is already an admin.
+    - groups.offer_pending: an admin offer to this member is still pending.
+    - groups.last_admin: the last admin cannot leave while other active members remain.
+    - groups.name_taken: an active member or a pending join request of the group already uses this name;
+      ask the caller for another one.
+    - groups.restore_unavailable: the grace period ended, or the caller created or joined another group since.
+    - groups.membership_inactive: the transaction was made after the caller's membership ended, so it is
+      refused and stored nowhere. errors.left_at says when the membership ended.
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/ErrorResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: The group action conflicts with the current state
+              code:
+                type: string
+                enum:
+                  - groups.already_member
+                  - groups.request_pending
+                  - groups.user_already_member
+                  - groups.no_longer_available
+                  - groups.already_admin
+                  - groups.offer_pending
+                  - groups.last_admin
+                  - groups.name_taken
+                  - groups.restore_unavailable
+                  - groups.membership_inactive
+              errors:
+                type: object
+                properties:
+                  left_at:
+                    type: string
+                    format: date-time
+                examples:
+                  - left_at: '2026-11-20T09:15:00Z'
+
+GroupForbiddenError:
+  description: |
+    - groups.not_member: the caller is not an active member of a group.
+    - groups.admin_required: only an admin of the group can do this.
+    - groups.cannot_remove_admin: an admin cannot remove another admin.
+    - api.forbidden: the generic answer of endpoints outside groups.
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/ErrorResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Not allowed in the group
+              code:
+                type: string
+                enum:
+                  - groups.not_member
+                  - groups.admin_required
+                  - groups.cannot_remove_admin
+                  - api.forbidden
+
+GroupNotFoundError:
+  description: |
+    - groups.not_found: no active group has this Group ID, the member or join request does not belong to
+      the caller's group, the invitation is not addressed to the caller, or there is nothing pending.
+    - groups.user_not_found: no account has this User ID.
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/ErrorResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Group or member not found
+              code:
+                type: string
+                enum:
+                  - groups.not_found
+                  - groups.user_not_found

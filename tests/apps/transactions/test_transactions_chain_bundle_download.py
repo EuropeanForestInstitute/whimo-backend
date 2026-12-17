@@ -456,3 +456,23 @@ class TestChainBundleContents:
 
         with zipfile.ZipFile(io.BytesIO(response.content), "r") as zip_file:
             assert json.loads(zip_file.read("merged.geojson"))["features"] == []
+
+    def test_storage_failure_is_not_taken_for_a_missing_file(self, client: APIClient) -> None:
+        # Arrange
+        user, farmer = UserFactory.create(), UserFactory.create()
+        commodity = CommodityFactory.create()
+
+        farm(farmer, commodity, TransactionLocation.QR)
+        root = trade(farmer, user, commodity)
+
+        client.login(user)
+
+        # Act
+        with patch(
+            "whimo.transactions.services.default_storage",
+            MagicMock(open=Mock(side_effect=ConnectionError("S3 is unreachable"))),
+        ):
+            response = client.get(path=reverse(self.URL, args=(root.id,)))
+
+        # Assert
+        assert response.status_code == HTTPStatus.INTERNAL_SERVER_ERROR

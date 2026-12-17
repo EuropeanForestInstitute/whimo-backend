@@ -54,6 +54,11 @@ class DownloadThrottle(UserRateThrottle):
     cache = caches["default"]
 
 
+class GroupJoinThrottle(UserRateThrottle):
+    scope = "group_join"
+    cache = caches["default"]
+
+
 class DefaultUserThrottle(UserRateThrottle):
     scope = "user"
     cache = caches["default"]

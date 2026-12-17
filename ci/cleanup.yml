@@ -4,7 +4,7 @@
 # Frees disk space on the runner host once it gets too full, otherwise image pulls fail with "no space left on device"
 cleanup:runner:
   stage: .post
-  image: docker:28
+  image: docker:28.5.2
   tags:
     - aws
   when: always

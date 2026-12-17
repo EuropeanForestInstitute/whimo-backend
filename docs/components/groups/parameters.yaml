@@ -1,0 +1,18 @@
+MemberIdParameter:
+  name: member_id
+  in: path
+  schema:
+    type: string
+    format: uuid
+  description: Identifier of the membership, invitation or join request
+  required: true
+
+MemberStatusParameter:
+  name: status
+  in: query
+  required: false
+  description: Active or Invited tab, or former for members who left or were removed. Defaults to active
+  schema:
+    type: string
+    enum: [ active, invited, former ]
+    default: active

@@ -1,0 +1,15 @@
+ProfileInGroupError:
+  description: The caller is an active member of a group and must leave it before deleting the account.
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/ErrorResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Leave the group before deleting the account
+              code:
+                type: string
+                default: users.in_group

@@ -38,6 +38,11 @@ class RecipientConflictError(Conflict):
     message = _("Transaction recipient cannot be the same as the user")
 
 
+class RecipientInSameGroupError(Conflict):
+    message = _("Transaction recipient is a member of the same group")
+    code = "transactions.recipient_in_same_group"
+
+
 class RecipientIsNotSpecifiedError(NotFound):
     message = _("Transaction recipient is not specified")
 
@@ -79,12 +84,9 @@ class InsufficientHarvestSeasonBalanceError(Conflict):
         }
 
 
-class ConversionInputsRequiredError(BadRequest):
-    message = _("At least one input commodity is required")
-
-
-class ConversionOutputsRequiredError(BadRequest):
-    message = _("At least one output commodity is required")
+class ClientCreatedAtInFutureError(BadRequest):
+    message = _("The transaction time cannot be in the future")
+    code = "transactions.client_created_at_in_future"
 
 
 class ConversionDuplicateInputCommodityError(BadRequest):
@@ -93,10 +95,6 @@ class ConversionDuplicateInputCommodityError(BadRequest):
 
 class ConversionDuplicateOutputCommodityError(BadRequest):
     message = _("Duplicate commodity in outputs")
-
-
-class ConversionCommodityOverlapError(BadRequest):
-    message = _("Same commodity cannot be both input and output")
 
 
 class RecipeNotFoundError(NotFound):

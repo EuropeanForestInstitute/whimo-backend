@@ -1,13 +1,15 @@
-import calendar
 from datetime import date
 from typing import Any, cast
 
+from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateRangeField, RangeOperators
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import Q
+from django.utils import translation
+from django.utils.formats import date_format
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
 
@@ -36,6 +38,11 @@ class HarvestSeason(BaseModel):
     name = models.CharField(
         max_length=255,
         help_text=_("Name of the harvest season shown to users, computed from commodity group, year and duration"),
+    )
+    name_variants = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=_("Name translations keyed by language code, computed from the commodity group translations"),
     )
     country = models.CharField(
         max_length=100,
@@ -98,6 +105,7 @@ class HarvestSeason(BaseModel):
             "pk",
             "created_at",
             "updated_at",
+            "name_variants",
         ),
         table_name="harvest_seasons_history",
     )
@@ -166,18 +174,28 @@ class HarvestSeason(BaseModel):
             return
 
         if self.commodity_group_id:
-            self.name = self._build_name()
+            self.set_names()
+
+    def set_names(self) -> None:
+        with translation.override(settings.LANGUAGE_CODE):
+            self.name = self._build_name(self.commodity_group.name)
+
+        self.name_variants = {}
+        for language, group_name in self.commodity_group.name_variants.items():
+            with translation.override(language):
+                self.name_variants[language] = self._build_name(group_name)
 
     @staticmethod
     def _shift_months(start: date, months: int) -> date:
         month_index = start.month - 1 + months
         return date(start.year + month_index // 12, month_index % 12 + 1, start.day)
 
-    def _build_name(self) -> str:
-        group_name = self.commodity_group.name
+    def _build_name(self, group_name: str) -> str:
         if self.duration_months == HARVEST_SEASON_FULL_YEAR_MONTHS:
             return f"{group_name} {self.year}/{str(self.year + 1)[-2:]}"
-        return f"{group_name} {calendar.month_abbr[self.start_month]}-{calendar.month_abbr[self.end_month]} {self.year}"
+        start_month = date_format(date(self.year, self.start_month, 1), "M")
+        end_month = date_format(date(self.year, self.end_month, 1), "M")
+        return f"{group_name} {start_month}-{end_month} {self.year}"
 
 
 class HarvestSeasonCommodity(BaseModel):

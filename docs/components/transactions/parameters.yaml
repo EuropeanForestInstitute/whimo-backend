@@ -1,3 +1,32 @@
+TypeParameter:
+  name: type
+  in: query
+  schema:
+    $ref: './schemas.yaml#/TransactionType'
+  description: Filter transactions by type. type=conversion backs the Conversion tab.
+
+GroupConversionsParameter:
+  name: group_conversions
+  in: query
+  schema:
+    type: boolean
+    default: false
+  description: |
+    Return each conversion as one ConversionTransactionDTO item instead of one row per input and output.
+    Pagination counts these items. With this flag, action=buying and action=selling exclude conversions.
+    Search, commodity, commodity group and harvest season filters match a conversion when any of its inputs or
+    outputs match. Sorting by commodity_name or amount uses the largest output. A conversion without group_id
+    still appears as separate rows.
+
+GroupIdParameter:
+  name: group_id
+  in: path
+  schema:
+    type: string
+    format: uuid
+  description: Identifier of the conversion (group_id)
+  required: true
+
 IncludeChainParameter:
   name: include_chain
   in: query
@@ -63,8 +92,24 @@ BuyerIdParameter:
     format: uuid
   description: |
     Unique identifier of the transaction buyer_id
-    
-    Note: parameter can be used only with `commodity_group_id` and `status=ACCEPTED` for privacy
+
+    Note: parameter can be used only with `commodity_group_id` and `status=ACCEPTED` for privacy.
+    Returns only the purchases of the commodities this buyer sold to the current user in an accepted
+    transaction, and an empty list without one. `seller`, `buyer`, `seller_group`, `buyer_group`, `created_by_id`,
+    `created_by_username` and `created_by_name` are null in the response, except on the rows where the current
+    user is the seller or the buyer.
+
+CreatedByIdParameter:
+  name: created_by_id
+  in: query
+  schema:
+    type: array
+    items:
+      type: string
+      format: uuid
+  description: |
+    Repeatable. Returns only the transactions registered by any of the given users. In a group every member
+    sees every group transaction, so this narrows the list to chosen members.
 
 TransactionIdParameter:
   name: transaction_id

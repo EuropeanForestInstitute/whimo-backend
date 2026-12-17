@@ -48,6 +48,69 @@ class TestGoogleLogin:
 
         assert User.objects.count() == 1
 
+    def test_unverified_gadget_gets_verified(self, client: APIClient, mock_id_token: MagicMock) -> None:
+        # Arrange
+        gadget = GadgetFactory.create(email=True, user__with_gadgets=False)
+        mock_id_token(gadget.identifier)
+
+        request_data = {
+            "id_token": "some-id-token",
+        }
+
+        # Act
+        response = client.post(path=self.URL, data=request_data)
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response.json()
+
+        gadget.refresh_from_db()
+        gadget.user.refresh_from_db()
+        assert gadget.is_verified
+        assert not gadget.user.has_usable_password()
+
+    def test_unverified_gadget_keeps_password_of_verified_user(
+        self, client: APIClient, mock_id_token: MagicMock
+    ) -> None:
+        # Arrange
+        gadget = GadgetFactory.create(email=True, user__with_gadgets=False)
+        GadgetFactory.create(user=gadget.user, type=GadgetType.PHONE, is_verified=True)
+        mock_id_token(gadget.identifier)
+
+        request_data = {
+            "id_token": "some-id-token",
+        }
+
+        # Act
+        response = client.post(path=self.URL, data=request_data)
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response.json()
+
+        gadget.refresh_from_db()
+        gadget.user.refresh_from_db()
+        assert gadget.is_verified
+        assert gadget.user.has_usable_password()
+
+    def test_unverified_email_does_not_verify_gadget(self, client: APIClient, mock_parse_id_token: MagicMock) -> None:
+        # Arrange
+        gadget = GadgetFactory.create(email=True, user__with_gadgets=False)
+        mock_parse_id_token.return_value = {"email": gadget.identifier, "email_verified": False}
+
+        request_data = {
+            "id_token": "some-id-token",
+        }
+
+        # Act
+        response = client.post(path=self.URL, data=request_data)
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response.json()
+
+        gadget.refresh_from_db()
+        gadget.user.refresh_from_db()
+        assert not gadget.is_verified
+        assert gadget.user.has_usable_password()
+
     def test_user_does_not_exist(self, client: APIClient, mock_id_token: MagicMock) -> None:
         # Arrange
         mock_id_token(USER_EMAIL)

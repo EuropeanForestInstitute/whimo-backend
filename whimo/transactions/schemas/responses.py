@@ -2,7 +2,7 @@ from django.utils.translation import gettext_lazy as _
 from django_stubs_ext import StrPromise
 
 from whimo.common.schemas.base import DataResponse, MessageResponse
-from whimo.transactions.schemas.dto import TransactionStatusUpdateDTO
+from whimo.transactions.schemas.dto import ConversionTransactionDTO, TransactionStatusUpdateDTO
 
 
 class TransactionStatusUpdatedResponse(DataResponse[TransactionStatusUpdateDTO]):
@@ -21,5 +21,5 @@ class TransactionNotificationResentResponse(MessageResponse):
     message: StrPromise = _("Transaction notification resent")
 
 
-class ConversionCompletedResponse(MessageResponse):
+class ConversionCompletedResponse(DataResponse[ConversionTransactionDTO]):
     message: StrPromise = _("Conversion completed successfully")

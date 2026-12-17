@@ -1,15 +1,11 @@
-FROM python:3.12 AS base
+FROM python:3.12.16 AS base
 
 WORKDIR app
 
-ADD https://astral.sh/uv/install.sh /uv-installer.sh
+COPY --from=ghcr.io/astral-sh/uv:0.13.0 /uv /uvx /bin/
 
-RUN sh /uv-installer.sh && \
-    rm /uv-installer.sh && \
-    apt update && \
+RUN apt update && \
     apt install -y gettext
-
-ENV PATH="/root/.local/bin/:$PATH"
 
 COPY pyproject.toml uv.lock ./
 

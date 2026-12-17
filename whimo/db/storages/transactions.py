@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any, cast
 from uuid import UUID
 
-from django.db.models import Count, Exists, OuterRef, Q, QuerySet, Subquery
+from django.db.models import Count, Exists, F, OuterRef, Prefetch, Q, QuerySet, Subquery
 from django.utils import timezone
 
 from whimo.common.schemas.errors import NotFound
@@ -18,18 +18,25 @@ from whimo.transactions.schemas.requests import TransactionListRequest
 User = get_user_model()
 
 
+PARTY_RELATIONS = ("buyer", "seller", "buyer__group", "seller__group", "buyer_member", "seller_member", "created_by")
+
+
 @dataclass(slots=True)
 class TransactionsStorage:
+    @staticmethod
+    def generate_prefetch_party_gadgets() -> list[Prefetch]:
+        return [
+            User.objects.generate_prefetch_gadgets(f"{relation}__")
+            for relation in ("buyer", "seller", "buyer_member", "seller_member")
+        ]
+
     @staticmethod
     def get_user_transaction_with_relations(user_id: UUID, transaction_id: UUID) -> Transaction:
         try:
             return (
                 Transaction.objects.filter(Q(buyer_id=user_id) | Q(seller_id=user_id), pk=transaction_id)
-                .select_related("commodity__group", "commodity", "harvest_season", "buyer", "seller")
-                .prefetch_related(
-                    User.objects.generate_prefetch_gadgets("buyer__"),
-                    User.objects.generate_prefetch_gadgets("seller__"),
-                )
+                .select_related("commodity__group", "commodity", "harvest_season", *PARTY_RELATIONS)
+                .prefetch_related(*TransactionsStorage.generate_prefetch_party_gadgets())
                 .get()
             )
         except Transaction.DoesNotExist as err:
@@ -38,11 +45,8 @@ class TransactionsStorage:
     @staticmethod
     def get_transaction_with_relations(transaction_id: UUID) -> Transaction:
         return (
-            Transaction.objects.select_related("commodity__group", "commodity", "harvest_season", "buyer", "seller")
-            .prefetch_related(
-                User.objects.generate_prefetch_gadgets("buyer__"),
-                User.objects.generate_prefetch_gadgets("seller__"),
-            )
+            Transaction.objects.select_related("commodity__group", "commodity", "harvest_season", *PARTY_RELATIONS)
+            .prefetch_related(*TransactionsStorage.generate_prefetch_party_gadgets())
             .get(pk=transaction_id)
         )
 
@@ -52,13 +56,13 @@ class TransactionsStorage:
         return cast(QuerySet[Transaction], query)
 
     @staticmethod
-    def get_incoming_transaction(user_id: UUID, transaction_id: UUID, allow_created_by: bool) -> Transaction:
+    def get_incoming_transaction(
+        user_id: UUID, member_id: UUID, transaction_id: UUID, allow_created_by: bool
+    ) -> Transaction:
         queryset = (
-            Transaction.objects.select_related("commodity", "harvest_season", "buyer", "seller")
-            .prefetch_related(
-                User.objects.generate_prefetch_gadgets("buyer__"),
-                User.objects.generate_prefetch_gadgets("seller__"),
-            )
+            Transaction.objects.select_related("commodity", "harvest_season", *PARTY_RELATIONS)
+            .prefetch_related(*TransactionsStorage.generate_prefetch_party_gadgets())
+            .select_for_update(of=("self",))
             .filter(
                 Q(buyer_id=user_id) | Q(seller_id=user_id),
                 Q(expires_at__gte=timezone.now()) | Q(expires_at__isnull=True),
@@ -69,27 +73,69 @@ class TransactionsStorage:
         )
 
         if not allow_created_by:
-            queryset = queryset.exclude(created_by_id=user_id)
+            queryset = queryset.exclude(
+                Q(created_by_id=user_id)
+                | Q(seller_id=user_id, seller_member_id=F("created_by_id"))
+                | Q(buyer_id=user_id, buyer_member_id=F("created_by_id"))
+            )
 
         try:
-            return queryset.get()
+            transaction = queryset.get()
         except Transaction.DoesNotExist as err:
             raise NotFound(errors={"transaction": [transaction_id]}) from err
 
+        side_member_id = (
+            transaction.seller_member_id if transaction.seller_id == user_id else transaction.buyer_member_id
+        )
+        if side_member_id and side_member_id != member_id:
+            raise NotFound(errors={"transaction": [transaction_id]})
+
+        return transaction
+
     @staticmethod
-    def filter_transactions(user_id: UUID, request: TransactionListRequest) -> QuerySet[Transaction]:
+    def get_conversions(group_ids: set[UUID]) -> dict[UUID, list[Transaction]]:
+        conversions: dict[UUID, list[Transaction]] = defaultdict(list)
+        rows = Transaction.objects.select_related(
+            "commodity__group", "commodity", "harvest_season", "created_by"
+        ).filter(
+            type=TransactionType.CONVERSION,
+            group_id__in=group_ids,
+        )
+        for row in rows:
+            conversions[cast(UUID, row.group_id)].append(row)
+
+        return conversions
+
+    @staticmethod
+    def get_user_conversion(user_id: UUID, group_id: UUID) -> list[Transaction]:
+        conversion = TransactionsStorage.get_conversions({group_id}).get(group_id)
+        if not conversion or user_id not in {conversion[0].buyer_id, conversion[0].seller_id}:
+            raise NotFound(errors={"conversion": [group_id]})
+
+        return conversion
+
+    @staticmethod
+    def filter_transactions(
+        user_id: UUID,
+        request: TransactionListRequest,
+        collapse_conversions: bool = False,
+    ) -> QuerySet[Transaction]:
         queryset = Transaction.objects.select_related(
             "commodity__group",
             "commodity",
             "harvest_season",
-            "buyer",
-            "seller",
-        ).prefetch_related(
-            User.objects.generate_prefetch_gadgets("buyer__"),
-            User.objects.generate_prefetch_gadgets("seller__"),
-        )
+            *PARTY_RELATIONS,
+        ).prefetch_related(*TransactionsStorage.generate_prefetch_party_gadgets())
 
-        _filter = Q(buyer_id=request.buyer_id) if request.buyer_id else Q(buyer_id=user_id) | Q(seller_id=user_id)
+        if request.buyer_id:
+            traded = Transaction.objects.filter(
+                seller_id=request.buyer_id,
+                buyer_id=user_id,
+                status=TransactionStatus.ACCEPTED,
+            ).values("commodity_id")
+            _filter = Q(buyer_id=request.buyer_id, commodity_id__in=traded)
+        else:
+            _filter = Q(buyer_id=user_id) | Q(seller_id=user_id)
 
         if search := request.search:
             _filter &= (
@@ -104,18 +150,34 @@ class TransactionsStorage:
         if request.action == TransactionAction.SELLING:
             _filter &= Q(seller_id=user_id)
 
+        if request.action and request.group_conversions:
+            _filter &= ~Q(type=TransactionType.CONVERSION)
+
         lookups = {
+            "type": request.type,
             "status": request.status,
             "created_at__gte": request.created_at_from,
             "created_at__lte": request.created_at_to,
             "commodity__group_id": request.commodity_group_id,
             "commodity_id": request.commodity_id,
+            "created_by_id__in": request.created_by_id,
             "harvest_season_id": request.harvest_season_id,
             "harvest_season__status": request.harvest_season_status,
         }
         for lookup, value in lookups.items():
             if value:
                 _filter &= Q(**{lookup: value})
+
+        if collapse_conversions:
+            grouped = Q(type=TransactionType.CONVERSION, group_id__isnull=False)
+            matched_groups = Transaction.objects.filter(_filter & grouped).values("group_id")
+            heads = (
+                Transaction.objects.filter(type=TransactionType.CONVERSION, group_id__in=matched_groups)
+                .order_by("group_id", "-volume", "id")
+                .distinct("group_id")
+                .values("id")
+            )
+            _filter = (_filter & ~grouped) | Q(pk__in=heads)
 
         queryset = queryset.filter(_filter)
 
@@ -307,9 +369,12 @@ class TransactionsStorage:
             )
             transactions_ids = set(base_query.filter(Exists(matching_sellers)).values_list("pk", flat=True))
 
+            # Without a group_id there is no way to tell which inputs fed this output:
+            # group_id=None would match every ungrouped input of the season, from any user.
             conversion_outputs = transactions_query.filter(
                 type=TransactionType.CONVERSION,
                 seller_id__isnull=True,
+                group_id__isnull=False,
             )
 
             for conversion_output in conversion_outputs:

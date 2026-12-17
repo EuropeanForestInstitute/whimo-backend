@@ -64,6 +64,7 @@ INSTALLED_APPS = (
     "whimo.commodities",
     "whimo.common",
     "whimo.contrib",
+    "whimo.groups",
     "whimo.harvest_seasons",
     "whimo.notifications",
     "whimo.system",
@@ -122,6 +123,7 @@ REST_FRAMEWORK = {
         "otp_identifier": "5/hour",
         "auth": "20/minute",
         "downloads": "10/hour",
+        "group_join": "20/hour",
     },
     "EXCEPTION_HANDLER": "whimo.common.views.custom_exception_handler",
 }
@@ -162,7 +164,7 @@ sentry_sdk.init(
     dsn=SENTRY_DSN,
     send_default_pii=True,
     environment=SENTRY_ENVIRONMENT,
-    traces_sample_rate=1.0,
+    traces_sample_rate=env.float("SENTRY_TRACES_SAMPLE_RATE", default=1.0),
     profile_session_sample_rate=1.0,
     profile_lifecycle="trace",
     integrations=[
@@ -265,7 +267,7 @@ OTP_LENGTH = env.int("OTP_LENGTH", default=6)
 
 OTP_EXPIRY_MINUTES = env.int("OTP_EXPIRY_MINUTES", default=15)
 
-OTP_MOCK_CODE = env.str("OTP_MOCK_CODE", default=None)
+OTP_MOCK_CODE = None if SENTRY_ENVIRONMENT in {"prod", "production"} else env.str("OTP_MOCK_CODE", default=None)
 
 AUTH_USER_MODEL = "db.User"
 
@@ -277,6 +279,7 @@ AUTHENTICATION_BACKENDS = (
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(hours=1),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "CHECK_REVOKE_TOKEN": True,
 }
 
 AUTH_PASSWORD_VALIDATORS = ()
@@ -357,7 +360,10 @@ if env.bool("PUSH_NOTIFICATIONS_FCM_ENABLED", default=False):  # pragma: no cove
 if env.bool("PUSH_NOTIFICATIONS_APNS_ENABLED", default=False):  # pragma: no cover
     PUSH_NOTIFICATIONS_SETTINGS["APPLICATIONS"][PUSH_NOTIFICATIONS_SETTINGS_APNS_APP_ID] = {  # type: ignore
         "PLATFORM": "APNS",
-        "CERTIFICATE": str(PUSH_NOTIFICATIONS_CONFIG_PATH / "apns.pem"),
+        "AUTH_KEY_PATH": str(PUSH_NOTIFICATIONS_CONFIG_PATH / "apns.p8"),
+        "AUTH_KEY_ID": env.str("PUSH_NOTIFICATIONS_APNS_AUTH_KEY_ID"),
+        "TEAM_ID": env.str("PUSH_NOTIFICATIONS_APNS_TEAM_ID"),
+        "TOPIC": env.str("PUSH_NOTIFICATIONS_APNS_TOPIC"),
         "USE_SANDBOX": env.bool("PUSH_NOTIFICATIONS_APNS_USE_SANDBOX", default=False),
     }
 
@@ -370,6 +376,7 @@ LANGUAGES = (
     ("en-US", "English"),
     ("fr-FR", "French"),
     ("es-ES", "Spanish"),
+    ("pt-BR", "Portuguese"),
 )
 
 LOCALE_PATHS = (BASE_DIR / "locale",)
@@ -421,6 +428,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:index"),
                     },
                     {
+                        "title": _("Daily Reports"),
+                        "icon": "summarize",
+                        "link": reverse_lazy("admin:db_dailyreport_changelist"),
+                    },
+                    {
                         "title": _("Periodic Tasks"),
                         "icon": "task",
                         "link": reverse_lazy("admin:django_celery_beat_periodictask_changelist"),
@@ -440,6 +452,11 @@ UNFOLD = {
                         "title": _("Gadgets"),
                         "icon": "devices",
                         "link": reverse_lazy("admin:db_gadget_changelist"),
+                    },
+                    {
+                        "title": _("Groups"),
+                        "icon": "groups",
+                        "link": reverse_lazy("admin:db_group_changelist"),
                     },
                     {
                         "title": _("Notifications"),
@@ -482,11 +499,17 @@ UNFOLD = {
                         "title": _("Transactions"),
                         "icon": "swap_horiz",
                         "link": reverse_lazy("admin:db_transaction_changelist"),
+                        "active": "whimo.contrib.admin.qr_cards.is_transactions_link_active",
                     },
                     {
                         "title": _("Balances"),
                         "icon": "account_balance",
                         "link": reverse_lazy("admin:db_balance_changelist"),
+                    },
+                    {
+                        "title": _("Farm QR Cards"),
+                        "icon": "qr_code_2",
+                        "link": reverse_lazy("admin:db_transaction_farm_qr_cards"),
                     },
                 ],
             },

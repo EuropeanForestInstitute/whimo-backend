@@ -165,5 +165,4 @@ volumes:
   static_data: { }
   postgres_data: { }
   redis_data: { }
-  rabbitmq_data: { }
   minio_data: { }

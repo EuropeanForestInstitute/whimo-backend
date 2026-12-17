@@ -141,6 +141,32 @@ class TestCommoditiesList:
         assert data_response.data[0].id == commodity.id
         assert data_response.data[0].group.id == group.id
 
+    @pytest.mark.parametrize(
+        ("accept_language", "expected_name"),
+        [
+            ("pt-BR", "Cacau em grãos"),
+            ("pt-PT", "Cacau em grãos"),
+            ("pt", "Cacau em grãos"),
+            ("es-ES", "Cocoa beans"),
+        ],
+    )
+    def test_portuguese_names(self, client: APIClient, accept_language: str, expected_name: str) -> None:
+        # Arrange
+        user = UserFactory.create()
+        group = CommodityGroupFactory.create(name="Cocoa", name_variants={"pt-BR": "Cacau"})
+        CommodityFactory.create(group=group, name="Cocoa beans", name_variants={"pt-BR": "Cacau em grãos"})
+
+        client.login(user)
+
+        # Act
+        response = client.get(path=self.URL, HTTP_ACCEPT_LANGUAGE=accept_language)
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response_json
+        assert response_json["data"][0]["name"] == expected_name
+        assert response_json["data"][0]["group"]["name"] == expected_name.split()[0]
+
     def test_archived_hidden(self, client: APIClient) -> None:
         # Arrange
         user = UserFactory.create()

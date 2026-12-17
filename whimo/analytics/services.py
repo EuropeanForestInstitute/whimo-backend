@@ -5,7 +5,7 @@ from uuid import UUID
 
 from django.core.cache import cache
 from django.core.files.storage import default_storage
-from django.db.models import Count, Q, QuerySet, Sum
+from django.db.models import Count, F, Q, QuerySet, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -112,7 +112,7 @@ class AnalyticsService:
     @staticmethod
     def _get_user_growth_data() -> list[UserGrowthItemDTO]:
         daily_registrations = (
-            User.objects.filter(is_deleted=False)
+            User.objects.filter(is_deleted=False, is_group=False)
             .annotate(registration_date=TruncDate("date_joined"))
             .values("registration_date")
             .annotate(registrations_count=Count("id"))
@@ -153,7 +153,7 @@ class AnalyticsService:
         daily_transactions = (
             Transaction.objects.filter(harvest_season__in=current_seasons_queryset)
             .annotate(transaction_date=TruncDate("created_at"))
-            .values("transaction_date", "harvest_season_id", "harvest_season__name")
+            .values("transaction_date", "harvest_season_id", "harvest_season__name", "harvest_season__name_variants")
             .annotate(transactions_count=Count("id"))
             .order_by("harvest_season__start_date", "transaction_date")
         )
@@ -162,7 +162,7 @@ class AnalyticsService:
             SeasonTransactionsDailyDTO(
                 date=item["transaction_date"],
                 season_id=item["harvest_season_id"],
-                season_name=item["harvest_season__name"],
+                season_name=localized_name(item["harvest_season__name"], item["harvest_season__name_variants"]),
                 transactions_count=item["transactions_count"],
             )
             for item in daily_transactions
@@ -261,7 +261,11 @@ class AnalyticsService:
 
     @staticmethod
     def _get_user_files_count(user_id: UUID) -> int:
-        transactions = Transaction.objects.filter(created_by_id=user_id).values_list("id", flat=True)
+        transactions = Transaction.objects.filter(
+            (Q(created_by_id=user_id) & ~Q(seller_member_id=user_id) & ~Q(buyer_member_id=user_id))
+            | Q(seller_id=user_id, seller_member_id=F("created_by_id"))
+            | Q(buyer_id=user_id, buyer_member_id=F("created_by_id"))
+        ).values_list("id", flat=True)
 
         files_count = 0
         for transaction_id in transactions:

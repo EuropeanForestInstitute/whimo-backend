@@ -57,11 +57,12 @@ class TestTransactionsList:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select count
-        # 4. select entities
-        # 5. select buyers gadgets
-        # 6. select sellers gadgets
-        assert len(queries) == 6, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select count
+        # 5. select entities
+        # 6. select buyers gadgets
+        # 7. select sellers gadgets
+        assert len(queries) == 7, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_search_by_commodity_name(
         self,
@@ -415,6 +416,14 @@ class TestTransactionsList:
         user = UserFactory.create()
         buyer = UserFactory.create()
         transaction = TransactionFactory.create(buyer=buyer, status=TransactionStatus.ACCEPTED)
+        TransactionFactory.create(
+            seller=buyer,
+            buyer=user,
+            commodity=transaction.commodity,
+            status=TransactionStatus.ACCEPTED,
+        )
+        other_commodity = CommodityFactory.create(group=transaction.commodity.group)
+        TransactionFactory.create(buyer=buyer, commodity=other_commodity, status=TransactionStatus.ACCEPTED)
         TransactionFactory.create_batch(size=SMALL_BATCH_SIZE)
 
         client.login(user)
@@ -435,6 +444,69 @@ class TestTransactionsList:
         data_response = PaginatedDataResponse[list[TransactionDTO]](**response_json)
         assert len(data_response.data) == 1
         assert data_response.data[0].id == transaction.id
+        assert data_response.data[0].seller is None
+        assert data_response.data[0].buyer is None
+        assert data_response.data[0].created_by_id is None
+
+    def test_filter_by_buyer_keeps_parties_of_own_deal(self, client: APIClient) -> None:
+        # Arrange
+        user = UserFactory.create()
+        buyer = UserFactory.create()
+        sale = TransactionFactory.create(seller=buyer, buyer=user, status=TransactionStatus.ACCEPTED)
+        own_deal = TransactionFactory.create(
+            seller=user,
+            buyer=buyer,
+            created_by=user,
+            commodity=sale.commodity,
+            status=TransactionStatus.ACCEPTED,
+        )
+
+        client.login(user)
+        filters = (
+            f"buyer_id={buyer.id}&commodity_group_id={sale.commodity.group.id}&status={TransactionStatus.ACCEPTED}"
+        )
+
+        # Act
+        response = client.get(path=f"{self.URL}?{filters}")
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response_json
+
+        data_response = PaginatedDataResponse[list[TransactionDTO]](**response_json)
+        assert len(data_response.data) == 1
+        assert data_response.data[0].id == own_deal.id
+        assert data_response.data[0].seller is not None
+        assert data_response.data[0].buyer is not None
+        assert data_response.data[0].created_by_id == user.id
+
+    @pytest.mark.parametrize("sale_status", [None, TransactionStatus.PENDING, TransactionStatus.REJECTED])
+    def test_filter_by_buyer_without_accepted_sale(
+        self,
+        sale_status: TransactionStatus | None,
+        client: APIClient,
+    ) -> None:
+        # Arrange
+        user = UserFactory.create()
+        buyer = UserFactory.create()
+        transaction = TransactionFactory.create(buyer=buyer, status=TransactionStatus.ACCEPTED)
+        if sale_status:
+            TransactionFactory.create(seller=buyer, buyer=user, commodity=transaction.commodity, status=sale_status)
+
+        client.login(user)
+        filters = (
+            f"buyer_id={buyer.id}"
+            f"&commodity_group_id={transaction.commodity.group.id}"
+            f"&status={TransactionStatus.ACCEPTED}"
+        )
+
+        # Act
+        response = client.get(path=f"{self.URL}?{filters}")
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response_json
+        assert response_json["data"] == []
 
     def test_filter_by_buyer_without_commodity_group(
         self,

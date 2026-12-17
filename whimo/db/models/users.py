@@ -5,10 +5,12 @@ from uuid import UUID
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.db.models import QuerySet
+from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
 
 from whimo.db.enums import GadgetType
+from whimo.db.enums.groups import GroupMemberStatus
 from whimo.db.enums.notifications import NotificationType
 from whimo.db.models import BaseModel, NotificationSettings
 
@@ -57,6 +59,10 @@ class User(AbstractUser, BaseModel):
         default=False,
         help_text=_("Indicates whether this user has been soft deleted"),
     )
+    is_group = models.BooleanField(
+        default=False,
+        help_text=_("Indicates whether this is the account of a group, not of a person"),
+    )
 
     history = HistoricalRecords(
         excluded_fields=(
@@ -77,6 +83,13 @@ class User(AbstractUser, BaseModel):
         if gadgets is _not_set:
             raise AttributeError("`.objects.prefetch_gadgets` must be called to use `gadgets_list`.")
         return cast(list, gadgets)
+
+    @cached_property
+    def acting_id(self) -> UUID:
+        account_id = self.memberships.filter(status=GroupMemberStatus.ACTIVE).values_list(
+            "group__account_id", flat=True
+        )
+        return next(iter(account_id), self.id)
 
     class Meta:
         db_table = "users"

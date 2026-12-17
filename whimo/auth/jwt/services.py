@@ -12,6 +12,7 @@ from whimo.auth.jwt.schemas.errors import (
     TokenNotValidError,
 )
 from whimo.auth.jwt.schemas.requests import TokenObtainPairRequest, TokenRefreshRequest
+from whimo.common.authentication import JWTAuthentication
 from whimo.common.utils import get_user_model
 from whimo.db.models import Gadget
 
@@ -38,6 +39,7 @@ class JWTService:
     def refresh_token_pair(payload: TokenRefreshRequest) -> AccessRefreshTokenDTO:
         try:
             refresh = RefreshToken(payload.refresh)  # type: ignore
+            JWTAuthentication().get_user(refresh)
         except Exception as exc:
             raise TokenNotValidError from exc
 

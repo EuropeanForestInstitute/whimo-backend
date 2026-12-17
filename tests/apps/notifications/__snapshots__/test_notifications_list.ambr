@@ -38,6 +38,7 @@
           'username': '55a83e50fd9bc840',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000002',
         'received_by': dict({
           'gadgets': list([
@@ -58,7 +59,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'pending',
-        'type': 'geodata_updated',
+        'type': 'group_inactive',
       }),
       dict({
         'created_at': '2020-01-31T00:00:00Z',
@@ -81,6 +82,7 @@
           'username': '5ef01fa9e1d6240c',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000003',
         'received_by': dict({
           'gadgets': list([
@@ -101,7 +103,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'pending',
-        'type': 'transaction_rejected',
+        'type': 'geodata_missing',
       }),
     ]),
     'pagination': dict({
@@ -139,6 +141,7 @@
           'username': 'f3993a69e2ca7956',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -159,7 +162,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'geodata_missing',
+        'type': 'group_join_accepted',
       }),
       dict({
         'created_at': '2020-01-01T00:00:00Z',
@@ -182,6 +185,7 @@
           'username': '7b5ad1347120363c',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000001',
         'received_by': dict({
           'gadgets': list([
@@ -202,7 +206,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'transaction_pending',
+        'type': 'transaction_accepted',
       }),
     ]),
     'pagination': dict({
@@ -240,6 +244,7 @@
           'username': 'af3993a69e2ca795',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -260,7 +265,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'transaction_pending',
+        'type': 'transaction_accepted',
       }),
     ]),
     'pagination': dict({
@@ -298,6 +303,7 @@
           'username': 'f3993a69e2ca7956',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -318,7 +324,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'pending',
-        'type': 'transaction_rejected',
+        'type': 'geodata_updated',
       }),
     ]),
     'pagination': dict({
@@ -356,6 +362,7 @@
           'username': '837b5ad134712036',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000001',
         'received_by': dict({
           'gadgets': list([
@@ -376,7 +383,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'geodata_updated',
+        'type': 'group_admin_offered',
       }),
     ]),
     'pagination': dict({
@@ -414,6 +421,7 @@
           'username': 'b1fedb56c90448aa',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000004',
         'received_by': dict({
           'gadgets': list([
@@ -472,6 +480,7 @@
           'username': '45c222671c03c9ef',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000005',
         'received_by': dict({
           'gadgets': list([
@@ -493,6 +502,419 @@
         }),
         'status': 'read',
         'type': 'geodata_updated',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_admin_offered]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000018',
+              'identifier': 'pamelagill@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000019',
+              'identifier': '64482983816',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-00000000000c',
+          'username': 'e069394df2f7c803',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-00000000000b',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'read',
+        'type': 'group_admin_offered',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_inactive]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-00000000001a',
+              'identifier': 'wilsonadam@example.com',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-00000000001b',
+              'identifier': '43294316756',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-00000000000d',
+          'username': '89eb4533cce49bfd',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-00000000000c',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'read',
+        'type': 'group_inactive',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_invited]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-00000000000e',
+              'identifier': 'berryerika@example.net',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-00000000000f',
+              'identifier': '91634896769',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000007',
+          'username': 'cdfaff670aaa1484',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-000000000006',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'pending',
+        'type': 'group_invited',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_join_accepted]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000012',
+              'identifier': 'perrycory@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000013',
+              'identifier': '07660754151',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000009',
+          'username': '394c9361ceb6eb21',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-000000000008',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'read',
+        'type': 'group_join_accepted',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_join_rejected]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000014',
+              'identifier': 'garciabeverly@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000015',
+              'identifier': '62235833245',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-00000000000a',
+          'username': 'b0bb507b24606309',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-000000000009',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'pending',
+        'type': 'group_join_rejected',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_join_requested]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000010',
+              'identifier': 'johnsonchristina@example.net',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000011',
+              'identifier': '51853671097',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000008',
+          'username': '00598a2f89dcc154',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-000000000007',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'pending',
+        'type': 'group_join_requested',
+      }),
+    ]),
+    'pagination': dict({
+      'count': 1,
+      'next_page': None,
+      'page': 1,
+      'page_size': 20,
+      'previous_page': None,
+      'total_pages': 1,
+    }),
+    'success': True,
+  })
+# ---
+# name: TestNotificationsList.test_filter_by_type[group_removed]
+  dict({
+    'data': list([
+      dict({
+        'created_at': '2020-01-01T00:00:00Z',
+        'created_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000016',
+              'identifier': 'katrinareynolds@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000017',
+              'identifier': '75825717340',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-00000000000b',
+          'username': '140c224d9d4d9b27',
+        }),
+        'data': None,
+        'group_id': None,
+        'id': '00000000-0000-0000-0000-00000000000a',
+        'received_by': dict({
+          'gadgets': list([
+            dict({
+              'id': '00000000-0000-0000-0000-000000000000',
+              'identifier': 'vclayton@example.org',
+              'is_verified': True,
+              'type': 'email',
+            }),
+            dict({
+              'id': '00000000-0000-0000-0000-000000000001',
+              'identifier': '51393328711',
+              'is_verified': True,
+              'type': 'phone',
+            }),
+          ]),
+          'id': '00000000-0000-0000-0000-000000000000',
+          'username': 'cd18fc9fb6494384',
+        }),
+        'status': 'read',
+        'type': 'group_removed',
       }),
     ]),
     'pagination': dict({
@@ -530,6 +952,7 @@
           'username': '37b5ad1347120363',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000001',
         'received_by': dict({
           'gadgets': list([
@@ -588,6 +1011,7 @@
           'username': '85ef01fa9e1d6240',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000003',
         'received_by': dict({
           'gadgets': list([
@@ -646,6 +1070,7 @@
           'username': 'f3993a69e2ca7956',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -704,6 +1129,7 @@
           'username': '55a83e50fd9bc840',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000002',
         'received_by': dict({
           'gadgets': list([
@@ -769,6 +1195,7 @@
           'username': 'f3993a69e2ca7956',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -789,7 +1216,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'geodata_missing',
+        'type': 'group_join_accepted',
       }),
       dict({
         'created_at': '2020-01-01T00:00:00Z',
@@ -812,6 +1239,7 @@
           'username': '7b5ad1347120363c',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000001',
         'received_by': dict({
           'gadgets': list([
@@ -832,7 +1260,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'transaction_pending',
+        'type': 'transaction_accepted',
       }),
     ]),
     'pagination': dict({
@@ -870,6 +1298,7 @@
           'username': '55a83e50fd9bc840',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000002',
         'received_by': dict({
           'gadgets': list([
@@ -890,7 +1319,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'pending',
-        'type': 'geodata_updated',
+        'type': 'group_inactive',
       }),
       dict({
         'created_at': '2020-01-01T00:00:00Z',
@@ -913,6 +1342,7 @@
           'username': '5ef01fa9e1d6240c',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000003',
         'received_by': dict({
           'gadgets': list([
@@ -933,7 +1363,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'pending',
-        'type': 'transaction_rejected',
+        'type': 'geodata_missing',
       }),
     ]),
     'pagination': dict({
@@ -974,6 +1404,7 @@
           'message': 'New transaction',
           'transaction_id': 'test-12345',
         }),
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -994,7 +1425,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'geodata_missing',
+        'type': 'group_join_accepted',
       }),
     ]),
     'pagination': dict({
@@ -1032,6 +1463,7 @@
           'username': 'f3993a69e2ca7956',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -1090,6 +1522,7 @@
           'username': 'f3993a69e2ca7956',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000000',
         'received_by': dict({
           'gadgets': list([
@@ -1110,7 +1543,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'geodata_missing',
+        'type': 'group_join_accepted',
       }),
       dict({
         'created_at': '2020-01-01T00:00:00Z',
@@ -1133,6 +1566,7 @@
           'username': '7b5ad1347120363c',
         }),
         'data': None,
+        'group_id': None,
         'id': '00000000-0000-0000-0000-000000000001',
         'received_by': dict({
           'gadgets': list([
@@ -1153,7 +1587,7 @@
           'username': 'cd18fc9fb6494384',
         }),
         'status': 'read',
-        'type': 'transaction_pending',
+        'type': 'transaction_accepted',
       }),
     ]),
     'pagination': dict({

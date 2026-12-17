@@ -40,14 +40,14 @@ Whimo REST API backend service
 Create a new configuration directory and copy the sample environment file:
 
 ```bash
-cp config/env.sample config/.env
+cp config/.env.sample config/.env.local
 ```
 
-Edit the configuration values in `config/.env` as needed for your environment.
+Edit the configuration values in `config/.env.local` as needed for your environment.
 
 ### 🔥 Place Firebase credentials
 
-Place the Firebase credentials in `config/firebase/fcm.json`
+Place the Firebase credentials in `config/push/fcm.json` and the APNS auth key in `config/push/apns.p8`
 
 ### 🚀 Start the services
 
@@ -102,3 +102,13 @@ uv run manage.py makemessages --all
 ```bash
 uv run manage.py compilemessages
 ```
+
+## 🚢 Deployment
+
+`develop` deploys to dev, `stage` to staging and `master` to production. Each deploy runs the migrations on start.
+
+### ⏪ Rollback
+
+Revert the faulty commit on the branch and push it: the pipeline deploys the previous code again. A migration is not
+reverted by a code rollback: run `uv run manage.py migrate db <previous migration>` in the api container first when the
+faulty release added one.

@@ -4,10 +4,6 @@ from django_stubs_ext import StrPromise
 from whimo.common.schemas.base import MessageResponse
 
 
-class GadgetExistsResponse(MessageResponse):
-    message: StrPromise = _("Gadget exists")
-
-
 class GadgetDeletedResponse(MessageResponse):
     message: StrPromise = _("Gadget deleted")
 

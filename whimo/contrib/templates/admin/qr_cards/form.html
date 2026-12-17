@@ -1,0 +1,30 @@
+{% extends "admin/base_site.html" %}
+
+{% load i18n unfold %}
+
+{% block custom_breadcrumbs %}
+    {% include "unfold/helpers/breadcrumb_item.html" with link="" name=title %}
+{% endblock %}
+
+{% block content %}
+    {% component "unfold/components/text.html" with class="mb-8 text-font-subtle-light dark:text-font-subtle-dark" %}
+        {% translate "Upload a cooperative spreadsheet to get a printable PDF with one QR card per farm. Rows with a missing id, broken or out-of-area coordinates or duplicates are left out and listed on the next page." %}
+    {% endcomponent %}
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        {% include "unfold/helpers/messages/errornote.html" with errors=form.errors %}
+
+        <fieldset class="border border-base-200 mb-8 rounded-default pt-2.5 px-3 shadow-xs dark:border-base-800">
+            {% for field in form %}
+                {% include "unfold/helpers/field.html" with field=field %}
+            {% endfor %}
+        </fieldset>
+
+        {% component "unfold/components/button.html" with submit=1 %}
+            <span class="material-symbols-outlined">qr_code_2</span>
+            {% translate "Generate cards" %}
+        {% endcomponent %}
+    </form>
+{% endblock %}

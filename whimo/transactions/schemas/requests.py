@@ -7,13 +7,22 @@ from typing import Any
 from uuid import UUID
 
 from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.utils import timezone
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
 from whimo.common.schemas.base import BaseRequest, OrderingRequestMixin, PaginationRequest
 from whimo.common.schemas.dto import CreateGadgetDTO
-from whimo.db.enums import HarvestSeasonStatus, TransactionAction, TransactionLocation, TransactionStatus
+from whimo.db.enums import (
+    HarvestSeasonStatus,
+    TransactionAction,
+    TransactionLocation,
+    TransactionStatus,
+    TransactionType,
+)
+from whimo.transactions.constants import CLIENT_CLOCK_SKEW
 from whimo.transactions.schemas.dto import FeatureCollection
 from whimo.transactions.schemas.errors import (
+    ClientCreatedAtInFutureError,
     CommodityGroupRequiredError,
     ConversionDuplicateInputCommodityError,
     ConversionDuplicateOutputCommodityError,
@@ -73,10 +82,19 @@ class RecipientRequest(BaseRequest, CreateGadgetDTO):
         return self
 
 
+def validate_client_created_at(client_created_at: datetime | None) -> datetime | None:
+    if client_created_at and client_created_at > timezone.now() + CLIENT_CLOCK_SKEW:
+        raise ClientCreatedAtInFutureError
+
+    return client_created_at
+
+
 class BaseTransactionRequest(BaseRequest):
     commodity_id: UUID
-    volume: Decimal
+    volume: Decimal = Field(gt=0)
     recipient: RecipientRequest | None = None
+    client_created_at: datetime | None = None
+    client_request_id: UUID | None = None
 
     transaction_latitude: Decimal | None = None
     transaction_longitude: Decimal | None = None
@@ -88,6 +106,10 @@ class BaseTransactionRequest(BaseRequest):
     @field_validator("transaction_longitude", mode="before")
     def validate_transaction_longitude(cls, longitude: Decimal | None) -> Decimal | None:
         return validate_longitude(longitude)
+
+    @field_validator("client_created_at")
+    def validate_client_created_at(cls, client_created_at: datetime | None) -> datetime | None:
+        return validate_client_created_at(client_created_at)
 
     @field_validator("recipient", mode="before")
     def validate_recipient(cls, value: Any | None) -> RecipientRequest | None:
@@ -173,6 +195,7 @@ class TransactionStatusUpdateRequest(BaseRequest):
 
 class TransactionListRequest(PaginationRequest, OrderingRequestMixin):
     search: str | None = None
+    type: TransactionType | None = None
     status: TransactionStatus | None = None
     action: TransactionAction | None = None
     created_at_from: datetime | None = None
@@ -180,8 +203,10 @@ class TransactionListRequest(PaginationRequest, OrderingRequestMixin):
     commodity_group_id: UUID | None = None
     commodity_id: UUID | None = None
     buyer_id: UUID | None = None
+    created_by_id: list[UUID] | None = None
     harvest_season_id: UUID | None = None
     harvest_season_status: HarvestSeasonStatus | None = None
+    group_conversions: bool = False
     include_chain: bool = False
 
     @property
@@ -234,6 +259,12 @@ class ConversionCreateRequest(BaseRequest):
     harvest_season_id: UUID
     input_overrides: list[CommodityQuantityOverride] | None = None
     output_overrides: list[CommodityQuantityOverride] | None = None
+    client_created_at: datetime | None = None
+    client_request_id: UUID | None = None
+
+    @field_validator("client_created_at")
+    def validate_client_created_at(cls, client_created_at: datetime | None) -> datetime | None:
+        return validate_client_created_at(client_created_at)
 
     @model_validator(mode="after")
     def validate_overrides(self) -> "ConversionCreateRequest":

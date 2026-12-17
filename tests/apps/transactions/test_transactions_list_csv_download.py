@@ -1,8 +1,10 @@
 import csv
 import io
 from datetime import date, timedelta
+from decimal import Decimal
 from http import HTTPStatus
 from unittest.mock import patch
+from uuid import UUID
 
 import factory
 import pytest
@@ -15,12 +17,18 @@ from syrupy import SnapshotAssertion
 from tests.apps.transactions.test_transactions_chain_bundle_download import farm, trade
 from tests.factories.commodities import CommodityFactory
 from tests.factories.harvest_seasons import HarvestSeasonCommodityFactory, HarvestSeasonFactory
-from tests.factories.transactions import TransactionFactory
+from tests.factories.transactions import TransactionFactory, create_conversion
 from tests.factories.users import UserFactory
 from tests.helpers.clients import APIClient
 from tests.helpers.constants import DEFAULT_DATETIME, MEDIUM_BATCH_SIZE, SMALL_BATCH_SIZE
 from tests.helpers.utils import queries_to_str
-from whimo.db.enums import HarvestSeasonStatus, TransactionAction, TransactionLocation, TransactionStatus
+from whimo.db.enums import (
+    HarvestSeasonStatus,
+    TransactionAction,
+    TransactionLocation,
+    TransactionStatus,
+    TransactionType,
+)
 
 pytestmark = [pytest.mark.django_db]
 
@@ -66,6 +74,7 @@ class TestTransactionsListCsvDownload:
             "Volume",
             "Is Automatic",
             "Created By Role",
+            "Created By",
             "Commodity ID",
             "Commodity Code",
             "Commodity Name",
@@ -77,8 +86,10 @@ class TestTransactionsListCsvDownload:
             "Harvest Season End Date",
             "Harvest Season Status",
             "Seller ID",
+            "Seller Group ID",
             "Seller Created At",
             "Buyer ID",
+            "Buyer Group ID",
             "Buyer Created At",
         ]
 
@@ -354,6 +365,25 @@ class TestTransactionsListCsvDownload:
         assert response.status_code == HTTPStatus.UNAUTHORIZED, response_json
         assert response_json == snapshot
 
+    def test_group_conversions_keeps_one_row_per_transaction(self, client: APIClient) -> None:
+        user = UserFactory.create()
+        purchase = TransactionFactory.create(type=TransactionType.DOWNSTREAM, buyer=user)
+        conversion = create_conversion(user, UUID(int=1), inputs=[Decimal(10)], outputs=[Decimal(5), Decimal(3)])
+
+        client.login(user)
+
+        response = client.get(path=f"{self.URL}?group_conversions=true")
+        buying_response = client.get(path=f"{self.URL}?group_conversions=true&action={TransactionAction.BUYING}")
+
+        assert response.status_code == HTTPStatus.OK
+        csv_reader = csv.DictReader(io.StringIO(response.content.decode("utf-8")), delimiter=";")
+        rows = {row["Transaction ID"] for row in csv_reader}
+        assert rows == {str(transaction.id) for transaction in [purchase, *conversion]}
+
+        assert buying_response.status_code == HTTPStatus.OK
+        csv_reader = csv.DictReader(io.StringIO(buying_response.content.decode("utf-8")), delimiter=";")
+        assert [row["Transaction ID"] for row in csv_reader] == [str(purchase.id)]
+
     def test_include_chain_adds_the_upstream_suppliers(self, client: APIClient) -> None:
         user, trader, farmer = UserFactory.create(), UserFactory.create(), UserFactory.create()
         commodity = CommodityFactory.create()
@@ -372,6 +402,24 @@ class TestTransactionsListCsvDownload:
         csv_reader = csv.DictReader(io.StringIO(response.content.decode("utf-8")), delimiter=";")
         tiers = {row["Transaction ID"]: row["Tier"] for row in csv_reader}
         assert tiers == {str(purchase.id): "0", str(supply.id): "1", str(harvest.id): "2"}
+
+    def test_include_chain_shows_only_the_direct_counterparty(self, client: APIClient) -> None:
+        user, trader, farmer = UserFactory.create(), UserFactory.create(), UserFactory.create()
+        commodity = CommodityFactory.create()
+
+        trade(farmer, trader, commodity)
+        trade(trader, user, commodity)
+
+        client.login(user)
+
+        response = client.get(path=f"{self.URL}?include_chain=true")
+
+        assert response.status_code == HTTPStatus.OK
+        rows = {
+            row["Tier"]: (row["Seller ID"], row["Buyer ID"])
+            for row in csv.DictReader(io.StringIO(response.content.decode("utf-8")), delimiter=";")
+        }
+        assert rows == {"0": (str(trader.id), str(user.id)), "1": ("", "")}
 
     def test_include_chain_lists_a_shared_supplier_once(self, client: APIClient) -> None:
         user, trader, farmer = UserFactory.create(), UserFactory.create(), UserFactory.create()

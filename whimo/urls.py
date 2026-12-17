@@ -11,6 +11,7 @@ auth_urlpatterns = [
 data_urlpatterns = [
     path("analytics/", include("whimo.analytics.urls")),
     path("commodities/", include("whimo.commodities.urls")),
+    path("groups/", include("whimo.groups.urls")),
     path("harvest-seasons/", include("whimo.harvest_seasons.urls")),
     path("system/", include("whimo.system.urls")),
     path("notifications/", include("whimo.notifications.urls")),

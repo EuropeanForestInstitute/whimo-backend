@@ -80,6 +80,15 @@ class CommodityGroup(BaseModel):
     def __str__(self) -> str:
         return self.name
 
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            seasons = list(self.harvest_seasons.all())
+            for season in seasons:
+                season.commodity_group = self
+                season.set_names()
+            bulk_update_with_history(seasons, self.harvest_seasons.model, ["name", "name_variants"])
+
     def set_archived(self, is_archived: bool) -> None:
         with transaction.atomic():
             self.is_archived = is_archived

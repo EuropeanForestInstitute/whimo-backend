@@ -87,6 +87,24 @@ class TestConversionRecipesList:
         assert len(data_response.data) == 1
         assert data_response.data[0].id == recipe.id
 
+    @pytest.mark.parametrize(
+        ("accept_language", "expected_name"),
+        [("pt-BR", "Processamento de cacau"), ("en-US", "Cocoa processing")],
+    )
+    def test_translated_name(self, client: APIClient, accept_language: str, expected_name: str) -> None:
+        recipe = ConversionRecipeFactory.create(
+            name="Cocoa processing", name_variants={"pt-BR": "Processamento de cacau"}
+        )
+        ConversionInputFactory.create(recipe=recipe)
+        ConversionOutputFactory.create(recipe=recipe)
+        client.login(UserFactory.create())
+
+        response = client.get(path=self.URL, HTTP_ACCEPT_LANGUAGE=accept_language)
+        response_json = response.json()
+
+        assert response.status_code == HTTPStatus.OK, response_json
+        assert response_json["data"][0]["name"] == expected_name
+
     def test_filter_by_commodity_id(
         self,
         client: APIClient,

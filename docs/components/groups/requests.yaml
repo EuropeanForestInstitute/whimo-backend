@@ -1,0 +1,93 @@
+GroupCreateRequest:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [ name ]
+        properties:
+          name:
+            type: string
+            description: Full name of the caller, stored for this group only
+            examples: [ Alice Mwangi ]
+          group_name:
+            type: [ string, 'null' ]
+            description: Optional group name, does not have to be unique
+            examples: [ Kilimo Coop ]
+
+GroupUpdateRequest:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [ group_name ]
+        properties:
+          group_name:
+            type: [ string, 'null' ]
+            description: New group name, null clears it
+            examples: [ Kilimo Coop ]
+
+GroupJoinRequest:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [ code, name ]
+        properties:
+          code:
+            type: string
+            description: Group ID, case-insensitive
+            examples: [ 9F3A12BC ]
+          name:
+            type: string
+            description: |
+              Full name of the caller, stored for this group only. Must differ from the names of active members
+              and pending join requests of the group, ignoring letter case and repeated spaces.
+            examples: [ Alice Mwangi ]
+
+GroupInviteRequest:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [ identifier ]
+        properties:
+          identifier:
+            type: string
+            description: |
+              User ID, email or phone in one field. A value with @ is an email, a value of + and 7 to 15 digits
+              is a phone, anything else is a User ID
+            examples: [ 7fda78c4, alice@example.com, '+255712345678' ]
+
+GroupDecisionRequest:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [ status ]
+        properties:
+          status:
+            type: string
+            enum: [ accepted, rejected ]
+
+GroupInvitationDecisionRequest:
+  required: true
+  content:
+    application/json:
+      schema:
+        type: object
+        required: [ status ]
+        properties:
+          status:
+            type: string
+            enum: [ accepted, rejected ]
+          name:
+            type: string
+            description: |
+              Full name of the caller for this group, required when accepting. Must differ from the names of
+              active members and pending join requests of the group, ignoring letter case and repeated spaces.
+            examples: [ Alice Mwangi ]

@@ -559,3 +559,63 @@ msgstr ""
 
 msgid "Profile deleted"
 msgstr ""
+
+# Groups
+# ----------------------------------------------------------------------------------------------------------------------
+
+msgid "Group not found"
+msgstr ""
+
+msgid "User not found"
+msgstr ""
+
+msgid "You are not a member of a group"
+msgstr ""
+
+msgid "Only a group admin can do this"
+msgstr ""
+
+msgid "You are already a member of a group"
+msgstr ""
+
+msgid "You already have a pending join request"
+msgstr ""
+
+msgid "This user is already a member of the group or invited to it"
+msgstr ""
+
+msgid "This is no longer available"
+msgstr ""
+
+msgid "This member is already an admin"
+msgstr ""
+
+msgid "An admin offer to this member is still pending"
+msgstr ""
+
+msgid "Make another member an admin before leaving the group"
+msgstr ""
+
+msgid "There is no group you can restore"
+msgstr ""
+
+msgid "The transaction was made after your group membership ended"
+msgstr ""
+
+msgid "Leave the group instead of removing yourself"
+msgstr ""
+
+msgid "Enter a User ID, an email or a phone number"
+msgstr ""
+
+msgid "Name is required to accept an invitation"
+msgstr ""
+
+msgid "Transaction recipient is a member of the same group"
+msgstr ""
+
+msgid "The transaction time cannot be in the future"
+msgstr ""
+
+msgid "Leave the group before deleting the account"
+msgstr ""

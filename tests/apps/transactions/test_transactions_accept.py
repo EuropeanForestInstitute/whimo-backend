@@ -204,6 +204,40 @@ class TestTransactionsAccept:
         assert transaction.status == TransactionStatus.ACCEPTED
         assert transaction.traceability == TransactionTraceability.INCOMPLETE
 
+    def test_second_accept_does_not_move_the_volume_again(self, client: APIClient) -> None:
+        # Arrange
+        user = UserFactory.create()
+        seller = UserFactory.create()
+
+        transaction_volume = 100
+
+        transaction = TransactionFactory.create(
+            buyer=user,
+            seller=seller,
+            created_by=seller,
+            volume=transaction_volume,
+            type=TransactionType.DOWNSTREAM,
+            status=TransactionStatus.PENDING,
+        )
+        BalanceFactory.create(user=seller, commodity=transaction.commodity, volume=transaction_volume)
+
+        url = reverse(self.URL, args=(transaction.id,))
+        request_data = {
+            "status": TransactionStatus.ACCEPTED,
+        }
+
+        client.login(user)
+
+        # Act
+        first = client.patch(path=url, data=request_data)
+        second = client.patch(path=url, data=request_data)
+
+        # Assert
+        assert first.status_code == HTTPStatus.OK, first.json()
+        assert second.status_code == HTTPStatus.NOT_FOUND, second.json()
+        assert Balance.objects.get(user=user, commodity=transaction.commodity).volume == transaction_volume
+        assert Balance.objects.get(user=seller, commodity=transaction.commodity).volume == 0
+
     def test_commodity_archived(self, client: APIClient) -> None:
         # Arrange
         user = UserFactory.create()

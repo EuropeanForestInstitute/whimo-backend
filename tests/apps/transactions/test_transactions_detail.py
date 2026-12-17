@@ -63,9 +63,10 @@ class TestTransactionsDetail:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select buyer gadgets
-        assert len(queries) == 4, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select buyer gadgets
+        assert len(queries) == 5, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_downstream(self, client: APIClient, freezer: FrozenDateTimeFactory, snapshot: SnapshotAssertion) -> None:
         # Arrange
@@ -108,10 +109,11 @@ class TestTransactionsDetail:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select buyer gadgets
-        # 5. select seller gadgets
-        assert len(queries) == 5, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select buyer gadgets
+        # 6. select seller gadgets
+        assert len(queries) == 6, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_downstream_with_traceability(
         self,

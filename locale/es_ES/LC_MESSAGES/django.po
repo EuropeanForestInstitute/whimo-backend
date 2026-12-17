@@ -487,3 +487,63 @@ msgstr "Contraseña cambiada"
 
 msgid "Profile deleted"
 msgstr "Perfil eliminado"
+
+# Groups
+# ----------------------------------------------------------------------------------------------------------------------
+
+msgid "Group not found"
+msgstr "Grupo no encontrado"
+
+msgid "User not found"
+msgstr "Usuario no encontrado"
+
+msgid "You are not a member of a group"
+msgstr "No eres miembro de ningún grupo"
+
+msgid "Only a group admin can do this"
+msgstr "Solo un administrador del grupo puede hacer esto"
+
+msgid "You are already a member of a group"
+msgstr "Ya eres miembro de un grupo"
+
+msgid "You already have a pending join request"
+msgstr "Ya tienes una solicitud de unión pendiente"
+
+msgid "This user is already a member of the group or invited to it"
+msgstr "Este usuario ya es miembro del grupo o ya fue invitado"
+
+msgid "This is no longer available"
+msgstr "Esto ya no está disponible"
+
+msgid "This member is already an admin"
+msgstr "Este miembro ya es administrador"
+
+msgid "An admin offer to this member is still pending"
+msgstr "Una oferta de administrador para este miembro sigue pendiente"
+
+msgid "Make another member an admin before leaving the group"
+msgstr "Nombra administrador a otro miembro antes de salir del grupo"
+
+msgid "There is no group you can restore"
+msgstr "No hay ningún grupo que puedas restaurar"
+
+msgid "The transaction was made after your group membership ended"
+msgstr "La transacción se realizó después de que terminara tu membresía en el grupo"
+
+msgid "Leave the group instead of removing yourself"
+msgstr "Sal del grupo en lugar de eliminarte"
+
+msgid "Enter a User ID, an email or a phone number"
+msgstr "Introduce un ID de usuario, un correo electrónico o un número de teléfono"
+
+msgid "Name is required to accept an invitation"
+msgstr "Se requiere un nombre para aceptar una invitación"
+
+msgid "Transaction recipient is a member of the same group"
+msgstr "El destinatario de la transacción es miembro del mismo grupo"
+
+msgid "The transaction time cannot be in the future"
+msgstr "La hora de la transacción no puede estar en el futuro"
+
+msgid "Leave the group before deleting the account"
+msgstr "Sal del grupo antes de eliminar la cuenta"

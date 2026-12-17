@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("db", "0020_add_commodity_is_archived"),
+        ("db", "0022_restamp_legacy_conversion_seasons"),
     ]
 
     operations = [

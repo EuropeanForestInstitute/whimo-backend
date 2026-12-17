@@ -10,7 +10,9 @@ TransactionListResponse:
               data:
                 type: array
                 items:
-                  $ref: './schemas.yaml#/TransactionDTO'
+                  oneOf:
+                    - $ref: './schemas.yaml#/TransactionDTO'
+                    - $ref: './schemas.yaml#/ConversionTransactionDTO'
 
 TransactionDetailResponse:
   description: Transaction details
@@ -127,11 +129,11 @@ TransactionListCsvDownloadResponse:
         format: binary
         description: |
           CSV file of the filtered transactions, one row per transaction, with transaction, commodity,
-          harvest season and counterparty columns. Enum columns carry their raw values, in lower case.
+          harvest season and counterparty columns, Created By with the User ID of the member who registered it, and Seller Group ID and Buyer Group ID with the Group ID a side acted for, empty outside a group. No column carries an email or phone. Enum columns carry their raw values, in lower case.
           With include_chain the upstream supplier rows follow the same shape and a Tier column is appended.
       example: |
-        Transaction ID,Transaction Created At,Transaction Type,Transaction Status,Transaction Traceability,Location Type,Transaction Latitude,Transaction Longitude,Farm Latitude,Farm Longitude,Volume,Is Automatic,Created By Role,Commodity ID,Commodity Code,Commodity Name,Commodity Unit,Commodity Group,Harvest Season ID,Harvest Season Name,Harvest Season Start Date,Harvest Season End Date,Harvest Season Status,Seller ID,Seller Created At,Buyer ID,Buyer Created At
-        123e4567-e89b-12d3-a456-426614174000,2026-01-15T10:30:00Z,producer,accepted,full,gps,1.234000,-5.678000,1.235000,-5.679000,100.50,False,seller,456e7890-e89b-12d3-a456-426614174000,CORN001,Corn,kg,Grains,223e4567-e89b-12d3-a456-426614174000,2025/26 Corn,2025-10-01,2026-09-30,active,789e0123-e89b-12d3-a456-426614174000,2025-12-10T08:00:00Z,012e3456-e89b-12d3-a456-426614174000,2025-12-12T09:15:00Z
+        Transaction ID,Transaction Created At,Transaction Type,Transaction Status,Transaction Traceability,Location Type,Transaction Latitude,Transaction Longitude,Farm Latitude,Farm Longitude,Volume,Is Automatic,Created By Role,Created By,Commodity ID,Commodity Code,Commodity Name,Commodity Unit,Commodity Group,Harvest Season ID,Harvest Season Name,Harvest Season Start Date,Harvest Season End Date,Harvest Season Status,Seller ID,Seller Group ID,Seller Created At,Buyer ID,Buyer Group ID,Buyer Created At
+        123e4567-e89b-12d3-a456-426614174000,2026-01-15T10:30:00Z,producer,accepted,full,gps,1.234000,-5.678000,1.235000,-5.679000,100.50,False,seller,MEMBER01,456e7890-e89b-12d3-a456-426614174000,CORN001,Corn,kg,Grains,223e4567-e89b-12d3-a456-426614174000,2025/26 Corn,2025-10-01,2026-09-30,active,789e0123-e89b-12d3-a456-426614174000,9F3A12BC,2025-12-10T08:00:00Z,012e3456-e89b-12d3-a456-426614174000,,2025-12-12T09:15:00Z
   headers:
     Content-Disposition:
       schema:
@@ -155,8 +157,8 @@ ChainCsvDownloadResponse:
           CSV file of the transaction chain, one row per transaction, with the same columns as the
           transaction list export. The chain never leaves the harvest season it started in.
       example: |
-        Transaction ID,Transaction Created At,Transaction Type,Transaction Status,Transaction Traceability,Location Type,Transaction Latitude,Transaction Longitude,Farm Latitude,Farm Longitude,Volume,Is Automatic,Created By Role,Commodity ID,Commodity Code,Commodity Name,Commodity Unit,Commodity Group,Harvest Season ID,Harvest Season Name,Harvest Season Start Date,Harvest Season End Date,Harvest Season Status,Seller ID,Seller Created At,Buyer ID,Buyer Created At
-        123e4567-e89b-12d3-a456-426614174000,2026-01-15T10:30:00Z,producer,accepted,full,gps,1.234000,-5.678000,1.235000,-5.679000,100.50,False,seller,456e7890-e89b-12d3-a456-426614174000,CORN001,Corn,kg,Grains,223e4567-e89b-12d3-a456-426614174000,2025/26 Corn,2025-10-01,2026-09-30,active,789e0123-e89b-12d3-a456-426614174000,2025-12-10T08:00:00Z,012e3456-e89b-12d3-a456-426614174000,2025-12-12T09:15:00Z
+        Transaction ID,Transaction Created At,Transaction Type,Transaction Status,Transaction Traceability,Location Type,Transaction Latitude,Transaction Longitude,Farm Latitude,Farm Longitude,Volume,Is Automatic,Created By Role,Created By,Commodity ID,Commodity Code,Commodity Name,Commodity Unit,Commodity Group,Harvest Season ID,Harvest Season Name,Harvest Season Start Date,Harvest Season End Date,Harvest Season Status,Seller ID,Seller Group ID,Seller Created At,Buyer ID,Buyer Group ID,Buyer Created At
+        123e4567-e89b-12d3-a456-426614174000,2026-01-15T10:30:00Z,producer,accepted,full,gps,1.234000,-5.678000,1.235000,-5.679000,100.50,False,seller,MEMBER01,456e7890-e89b-12d3-a456-426614174000,CORN001,Corn,kg,Grains,223e4567-e89b-12d3-a456-426614174000,2025/26 Corn,2025-10-01,2026-09-30,active,789e0123-e89b-12d3-a456-426614174000,9F3A12BC,2025-12-10T08:00:00Z,012e3456-e89b-12d3-a456-426614174000,,2025-12-12T09:15:00Z
   headers:
     Content-Disposition:
       schema:
@@ -224,7 +226,7 @@ ChainBundleDownloadResponse:
           ZIP bundle with merged.geojson, the stored geojson of every qr farm and the uploaded file of every
           file farm. An uploaded file is named by the transaction id with the extension of its original
           name. Files uploaded before the name was kept get one found from their content: .xlsx, .xls, .kmz,
-          .zip, .kml, .geojson, .pdf, .png, .jpg or .csv, none when the content is not recognized.
+          .zip, .kml, .geojson, .pdf, .png or .jpg, none when the content is not recognized.
   headers:
     Content-Disposition:
       schema:
@@ -266,9 +268,23 @@ ConversionCompletedResponse:
     application/json:
       schema:
         allOf:
-          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - $ref: '../common/schemas.yaml#/DataResponse'
           - type: object
             properties:
+              data:
+                $ref: './schemas.yaml#/ConversionTransactionDTO'
               message:
                 type: string
                 default: Conversion completed successfully
+
+ConversionDetailResponse:
+  description: Conversion details
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/ConversionTransactionDTO'

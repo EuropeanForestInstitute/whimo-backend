@@ -18,6 +18,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -29,9 +30,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -42,6 +46,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -85,6 +90,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -96,9 +102,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -109,6 +118,7 @@
       'is_buying_from_farmer': True,
       'location': 'file',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'conditional',
@@ -140,6 +150,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -151,9 +162,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -164,6 +178,7 @@
       'is_buying_from_farmer': True,
       'location': 'manual',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'conditional',
@@ -195,6 +210,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -206,9 +222,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -219,6 +238,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -250,6 +270,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -261,9 +282,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -274,6 +298,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -319,6 +344,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -330,9 +356,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -343,6 +372,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -374,6 +404,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -385,9 +416,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -398,6 +432,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -436,6 +471,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -447,9 +483,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -460,6 +499,7 @@
       'is_buying_from_farmer': True,
       'location': 'gps',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'full',
@@ -491,6 +531,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -502,9 +543,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -515,6 +559,7 @@
       'is_buying_from_farmer': True,
       'location': 'qr',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'full',
@@ -546,6 +591,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -557,9 +603,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -570,6 +619,7 @@
       'is_buying_from_farmer': False,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'incomplete',
@@ -615,6 +665,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -626,9 +677,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -639,6 +693,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -670,6 +725,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -681,9 +737,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -694,6 +753,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -760,6 +820,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -771,9 +832,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -784,6 +848,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -815,6 +880,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -826,9 +892,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -839,6 +908,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -877,6 +947,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -888,9 +959,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -901,6 +975,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -939,6 +1014,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -950,9 +1026,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': None,
       'farm_longitude': None,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -963,6 +1042,7 @@
       'is_buying_from_farmer': True,
       'location': None,
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'partial',
@@ -1020,6 +1100,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -1031,9 +1112,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': 1.0,
       'farm_longitude': 1.0,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -1044,6 +1128,7 @@
       'is_buying_from_farmer': True,
       'location': 'file',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'conditional',
@@ -1075,6 +1160,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -1086,9 +1172,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': 1.0,
       'farm_longitude': 1.0,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -1099,6 +1188,7 @@
       'is_buying_from_farmer': True,
       'location': 'gps',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'full',
@@ -1130,6 +1220,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -1141,9 +1232,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': 1.0,
       'farm_longitude': 1.0,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -1154,6 +1248,7 @@
       'is_buying_from_farmer': True,
       'location': 'manual',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'conditional',
@@ -1185,6 +1280,7 @@
         ]),
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '5871',
         'group': dict({
@@ -1196,9 +1292,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': 1.0,
       'farm_longitude': 1.0,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'name': 'seat 2025/26',
@@ -1209,6 +1308,7 @@
       'is_buying_from_farmer': True,
       'location': 'qr',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 1.0,
       'status': 'accepted',
       'traceability': 'full',

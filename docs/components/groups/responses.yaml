@@ -1,0 +1,365 @@
+GroupAccountStatusResponse:
+  description: Group account state of the caller
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupAccountStatusDTO'
+      examples:
+        personal:
+          summary: Personal account
+          value:
+            success: true
+            data: { group: null, member_id: null, admin_offer: null, join_request: null, inactive_group: null, removal: null, invitations_count: 0 }
+        member:
+          summary: Member with a pending admin offer
+          value:
+            success: true
+            data:
+              group: { code: K7Q2M9XA, name: Kilimo Coop, created_at: '2026-10-01T09:00:00Z', members_count: 2, id: 5b0e8d2c-1f4a-4c7e-9a3b-2d6f8e1c4a70, status: active, is_admin: false, join_requests_count: null, unseen_join_requests_count: null, invitations_count: 0 }
+              member_id: 9c4d1e7a-3b2f-4a8e-b6c5-0f1e2d3c4b5a
+              admin_offer:
+                group: { code: K7Q2M9XA, name: Kilimo Coop, created_at: '2026-10-01T09:00:00Z', members_count: 2 }
+                offered_by: { username: d8efb2a3fa670837, name: Amina Diallo }
+                offered_at: '2026-11-20T10:15:00Z'
+              join_request: null
+              inactive_group: null
+              removal: null
+              invitations_count: 0
+        admin:
+          summary: Admin
+          value:
+            success: true
+            data:
+              group: { code: K7Q2M9XA, name: Kilimo Coop, created_at: '2026-10-01T09:00:00Z', members_count: 2, id: 5b0e8d2c-1f4a-4c7e-9a3b-2d6f8e1c4a70, status: active, is_admin: true, join_requests_count: 1, unseen_join_requests_count: 0, invitations_count: 0 }
+              member_id: 1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d
+              admin_offer: null
+              join_request: null
+              inactive_group: null
+              removal: null
+              invitations_count: 0
+        grace:
+          summary: Inactive group in its grace period
+          value:
+            success: true
+            data:
+              group: null
+              member_id: null
+              admin_offer: null
+              join_request: null
+              inactive_group:
+                group: { code: P3V8T1RB, name: Old Coop }
+                inactive_since: '2026-11-19T12:00:00Z'
+                restorable_until: '2026-11-29T12:00:00Z'
+              removal: null
+              invitations_count: 0
+        removal:
+          summary: Removed from a group, removal not seen yet
+          value:
+            success: true
+            data:
+              group: null
+              member_id: null
+              admin_offer: null
+              join_request: null
+              inactive_group: null
+              removal:
+                group: { code: K7Q2M9XA, name: Kilimo Coop }
+                removed_at: '2026-11-19T12:00:00Z'
+              invitations_count: 0
+
+GroupCreatedResponse:
+  description: Group created, the caller is its admin
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupDTO'
+
+GroupResponse:
+  description: Group page
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupDTO'
+
+GroupJoinRequestResponse:
+  description: Join request sent to the group admins
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupJoinRequestDTO'
+
+GroupInvitedResponse:
+  description: Invitation sent, the invitee appears in the Invited tab
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupMemberDTO'
+
+GroupMemberProfileResponse:
+  description: Member profile
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupMemberProfileDTO'
+
+GroupJoinRequestDetailResponse:
+  description: Join request details, marked as seen
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupJoinRequestAdminDTO'
+
+GroupInvitationResponse:
+  description: Invitation details
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupInvitationDTO'
+
+GroupAdminOfferResponse:
+  description: Pending admin offer to the caller
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupAdminOfferDTO'
+
+GroupMembersListResponse:
+  description: Paginated list of group members
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/PaginatedDataResponse'
+          - type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: './schemas.yaml#/GroupMemberDTO'
+
+GroupJoinRequestsListResponse:
+  description: Paginated list of pending join requests, newest first
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/PaginatedDataResponse'
+          - type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: './schemas.yaml#/GroupJoinRequestAdminDTO'
+
+GroupInvitationsListResponse:
+  description: Paginated list of the caller's pending invitations, newest first
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/PaginatedDataResponse'
+          - type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: './schemas.yaml#/GroupInvitationDTO'
+
+GroupEventsListResponse:
+  description: Paginated group history, newest first, without transactions
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/PaginatedDataResponse'
+          - type: object
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: './schemas.yaml#/GroupEventDTO'
+
+GroupLeftResponse:
+  description: You left the group and are back in the personal account
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                oneOf:
+                  - $ref: './schemas.yaml#/GroupInactiveDTO'
+                  - type: 'null'
+                description: The group you made inactive by leaving as its last admin, otherwise null
+              message:
+                type: string
+                default: You left the group
+      examples:
+        leave:
+          summary: Left the group, it stays active
+          value:
+            success: true
+            data: null
+
+GroupJoinRequestCancelledResponse:
+  description: Join request cancelled
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Join request cancelled
+
+GroupJoinRequestResentResponse:
+  description: Join request resent
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Join request resent
+
+GroupRemovalSeenResponse:
+  description: Removal marked as seen
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Removal marked as seen
+
+GroupRequestUpdatedResponse:
+  description: Join request updated
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Join request updated
+
+GroupInvitationUpdatedResponse:
+  description: Invitation updated
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                oneOf:
+                  - $ref: './schemas.yaml#/GroupDTO'
+                  - type: 'null'
+              message:
+                type: string
+                default: Invitation updated
+      examples:
+        decline:
+          summary: Invitation declined
+          value:
+            success: true
+            data: null
+
+GroupMemberRemovedResponse:
+  description: Member removed
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Member removed
+
+GroupAdminOfferSentResponse:
+  description: Admin offer sent
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/BaseResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Admin offer sent
+
+GroupAdminOfferUpdatedResponse:
+  description: Admin offer updated
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/DataResponse'
+          - type: object
+            properties:
+              data:
+                $ref: './schemas.yaml#/GroupDTO'
+              message:
+                type: string
+                default: Admin offer updated

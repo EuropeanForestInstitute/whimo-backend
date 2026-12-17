@@ -23,7 +23,7 @@ def _send_sms_via_telnyx(recipient: str, message: str) -> None:
         raise Exception(f"Telnyx SMS error: {exc}") from exc
 
     message_id = response.data.id if response.data else None
-    logger.info("SMS %s to %s sent successfully: %s", message, recipient, message_id)
+    logger.info("SMS sent successfully: %s", message_id)
 
 
 @current_app.task(
@@ -32,7 +32,6 @@ def _send_sms_via_telnyx(recipient: str, message: str) -> None:
     max_retries=3,
 )
 def send_sms(recipient: str, message: str) -> None:
-    logger.info("Sending SMS %s to %s", message, recipient)
     _send_sms_via_telnyx(recipient, message)
 
 

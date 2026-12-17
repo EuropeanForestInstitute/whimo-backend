@@ -74,11 +74,3 @@ class GadgetView(views.APIView):
         payload = GadgetDeleteRequest.parse(request)
         GadgetsService.delete_gadget(user_id=request.user.id, identifier=payload.identifier)
         return GadgetDeletedResponse().as_response()
-
-
-class ProfileDeleteView(views.APIView):
-    permission_classes = (IsAuthenticated,)
-
-    def delete(self, request: Request, *_: Any, **__: Any) -> Response:
-        UsersService.delete_profile(user_id=request.user.id)
-        return ProfileDeletedResponse().as_response()

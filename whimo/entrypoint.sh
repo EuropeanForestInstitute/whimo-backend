@@ -18,6 +18,4 @@ echo "Compile messages"
 uv run --no-dev ./manage.py compilemessages
 
 echo "Start gunicorn server"
-uv run --no-dev gunicorn -c ./whimo/gunicorn.conf.py whimo.common.wsgi
-
-exec "$@"
+exec uv run --no-dev gunicorn -c ./whimo/gunicorn.conf.py whimo.common.wsgi

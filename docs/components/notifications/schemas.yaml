@@ -8,6 +8,13 @@ NotificationType:
     - transaction_expired
     - geodata_missing
     - geodata_updated
+    - group_invited
+    - group_join_requested
+    - group_join_accepted
+    - group_join_rejected
+    - group_removed
+    - group_admin_offered
+    - group_inactive
 
 NotificationStatus:
   type: string
@@ -17,14 +24,53 @@ NotificationStatus:
     - read
 
 NotificationData:
-  type: object
-  description: Data specific to notification type
-  nullable: true
-  example:
-    transaction_id: '123e4567-e89b-12d3-a456-426614174000'
+  type: [ object, 'null' ]
+  description: |
+    Data specific to notification type. Group notifications carry group_code and group_name, and
+    member_id where it names something to open:
+
+    - group_invited: member_id of the invitation, open /groups/invitations/{member_id}/.
+    - group_join_requested: member_id of the join request, open /groups/current/requests/{member_id}/.
+    - group_admin_offered: open /groups/current/admin-offer/.
+    - group_join_accepted, group_join_rejected, group_removed, group_inactive: open /groups/status/.
+
+    The first three are actionable and also belong in Required actions; open their endpoint before
+    showing buttons, since they may no longer be available. Transaction notifications go only to the
+    member involved, never to the whole group.
+  properties:
+    group_code:
+      type: string
+      description: Public code of the group
+    group_name:
+      type: [ string, 'null' ]
+      description: Display name of the group at the time of the event, or null for an unnamed group
+    member_id:
+      type: string
+      format: uuid
+      description: Invitation or join request ID for group_invited and group_join_requested
+  examples:
+    - transaction_id: '123e4567-e89b-12d3-a456-426614174000'
+    - group_code: 9F3A12BC
+      group_name: Kilimo Coop
+      member_id: '323e4567-e89b-12d3-a456-426614174000'
 
 NotificationDTO:
   type: object
+  description: |
+    The app renders localized text from `type` and the structured fields below.
+
+    | Type | Fields for display |
+    | --- | --- |
+    | `group_join_requested` | `created_by.username` is the applicant's public ID. `data.member_id` identifies the request. |
+    | `group_join_accepted` | `created_by.username` is the public ID of the admin who approved the request. The applicant receives the notification. |
+    | `group_admin_offered` | `created_by.username` is the public ID of the admin who made the offer. `GET /groups/current/admin-offer/` returns `offered_by.name` for the active offer. |
+    | `group_inactive` | `created_by` is null. `GET /groups/status/` returns `inactive_group.restorable_until` for the current period of inactivity, which also limits CSV export. |
+
+    Group notifications include `data.group_code` and `data.group_name`.
+
+    FCM sends this notification object serialized as a JSON string in `data.data`. APNs sends it
+    as the top-level `whimo_event` object, with an English title and body for the notification
+    in `aps.alert`.
   properties:
     id:
       type: string
@@ -37,7 +83,14 @@ NotificationDTO:
       description: Creation timestamp of the notification
     data:
       $ref: '#/NotificationData'
+    group_id:
+      type: string
+      format: uuid
       nullable: true
+      description: |
+        Group the notification belongs to, null for personal ones. Transaction notifications get the group
+        the receiver acts for. Of the group notifications group_join_requested, group_join_accepted and
+        group_admin_offered get the group, the others are personal
     type:
       $ref: '#/NotificationType'
     status:
@@ -47,9 +100,10 @@ NotificationDTO:
       nullable: true
       description: User who received this notification
     created_by:
-      $ref: '../users/schemas.yaml#/UserDTO'
-      nullable: true
-      description: User who created this notification
+      anyOf:
+        - $ref: '../users/schemas.yaml#/UserDTO'
+        - type: 'null'
+      description: User who performed the action, or null when no user is attached to the event
 
 NotificationSettingsDTO:
   type: object

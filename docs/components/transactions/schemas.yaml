@@ -54,6 +54,13 @@ TransactionDTO:
     type:
       $ref: '#/TransactionType'
       description: Type of transaction
+    group_id:
+      type: string
+      format: uuid
+      description: |
+        Conversion the row belongs to. All inputs and outputs of one conversion share it. Null for producer and
+        downstream transactions, and for conversions created before grouping existed.
+      nullable: true
     status:
       $ref: '#/TransactionStatus'
       description: Status of the transaction
@@ -126,12 +133,24 @@ TransactionDTO:
       nullable: true
     seller:
       $ref: '../users/schemas.yaml#/UserDTO'
-      description: Seller information
+      description: Seller information. On a group side this is the member who acted for the group
       nullable: true
+    seller_group:
+      $ref: '../groups/schemas.yaml#/GroupRefDTO'
+      nullable: true
+      description: |
+        Group the seller acted for at the time of the deal. Returned in lists too, but the app shows it
+        only in transaction details. Null when the seller was not in a group or seller is hidden
     buyer:
       $ref: '../users/schemas.yaml#/UserDTO'
-      description: Buyer information
+      description: Buyer information. On a group side this is the member who acted for the group
       nullable: true
+    buyer_group:
+      $ref: '../groups/schemas.yaml#/GroupRefDTO'
+      nullable: true
+      description: |
+        Group the buyer acted for at the time of the deal. Returned in lists too, but the app shows it
+        only in transaction details. Null when the buyer was not in a group or buyer is hidden
     harvest_season:
       $ref: '../harvest_seasons/schemas.yaml#/HarvestSeasonDTO'
       description: |
@@ -141,7 +160,76 @@ TransactionDTO:
     created_by_id:
       type: string
       format: uuid
-      description: ID of the user who created the transaction
+      description: ID of the user who created the transaction. In a group this is the member who registered it
+      nullable: true
+    created_by_username:
+      type: string
+      description: User ID of the user who created the transaction. In a group this is the member who registered it
+      nullable: true
+    created_by_name:
+      type: string
+      description: Name in the group of the member who registered the transaction, shown in the history list. Null outside a group
+      nullable: true
+
+ConversionItemDTO:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: ID of the transaction row behind this input or output
+    commodity:
+      $ref: '../commodities/schemas.yaml#/CommodityWithGroupDTO'
+    volume:
+      type: number
+      format: double
+      description: Signed volume, negative for an input and positive for an output
+      examples: [ -1000 ]
+
+ConversionTransactionDTO:
+  type: object
+  description: |
+    One conversion with all of its inputs and outputs. Inputs and outputs are ordered by volume, largest first.
+  properties:
+    group_id:
+      type: string
+      format: uuid
+      description: |
+        Identifier of the conversion, used by GET /transactions/conversion/{group_id}/. Not related to group
+        accounts
+    created_at:
+      type: string
+      format: date-time
+    type:
+      $ref: '#/TransactionType'
+      description: Always conversion
+    status:
+      $ref: '#/TransactionStatus'
+    traceability:
+      $ref: '#/TransactionTraceability'
+      nullable: true
+    harvest_season:
+      $ref: '../harvest_seasons/schemas.yaml#/HarvestSeasonDTO'
+    inputs:
+      type: array
+      items:
+        $ref: '#/ConversionItemDTO'
+    outputs:
+      type: array
+      items:
+        $ref: '#/ConversionItemDTO'
+    created_by_id:
+      type: string
+      format: uuid
+      description: ID of the user who made the conversion. In a group this is the member who registered it
+      nullable: true
+    created_by_username:
+      type: string
+      description: User ID of the user who made the conversion. In a group this is the member who registered it
+      nullable: true
+    created_by_name:
+      type: string
+      description: Name in the group of the member who registered the conversion. Null outside a group
       nullable: true
 
 LocationSummaryDTO:
@@ -203,7 +291,8 @@ TransactionCreateBaseDTO:
     volume:
       type: number
       format: double
-      description: Volume of commodities
+      exclusiveMinimum: 0
+      description: Volume of commodities, greater than zero
       examples: [ 10.5 ]
     transaction_latitude:
       type: number
@@ -221,6 +310,25 @@ TransactionCreateBaseDTO:
       $ref: './schemas.yaml#/RecipientDTO'
       description: Transaction recipient information
       nullable: true
+    client_created_at:
+      type: string
+      format: date-time
+      nullable: true
+      description: |
+        When the transaction was made on the device, sent for transactions created offline. It is stored
+        next to created_at, the time the server received it. A group member removed while offline gets
+        transactions made at or before the removal booked on the group; those made after it are refused
+        with 409 groups.membership_inactive and stored nowhere. A user whose join request an admin accepted
+        while they were offline keeps transactions personal until the app loads GET /groups/status/ and sees
+        the group. A time in the future is a 400. Omitted, the time of the request is used.
+    client_request_id:
+      type: string
+      format: uuid
+      nullable: true
+      description: |
+        ID the app generates once per queued operation and sends again when it retries. A repeated request
+        with the same ID returns the transaction created by the first one, with the same response, and creates
+        nothing new. A request refused with 409 groups.membership_inactive is refused again.
 
 FeatureProperties:
   type: object

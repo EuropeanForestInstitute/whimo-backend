@@ -124,11 +124,11 @@ class HarvestSeasonAdmin(ModelAdmin, SimpleHistoryAdmin):
             _("Harvest Season"),
             {"fields": ("commodity_group", "country", "start_month", "year", "duration_months", "status")},
         ),
-        (_("Computed"), {"fields": ("name", "start_date", "end_date")}),
+        (_("Computed"), {"fields": ("name", "name_variants", "start_date", "end_date")}),
         (_("Metadata"), {"fields": ("id", "created_at", "updated_at")}),
     )
 
-    readonly_fields = ("id", "name", "start_date", "end_date", "created_at", "updated_at")
+    readonly_fields = ("id", "name", "name_variants", "start_date", "end_date", "created_at", "updated_at")
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[HarvestSeason]:
         return super().get_queryset(request).select_related("commodity_group").prefetch_related("commodities")

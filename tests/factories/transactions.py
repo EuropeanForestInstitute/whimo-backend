@@ -1,10 +1,15 @@
+from decimal import Decimal
+from uuid import UUID, uuid4
+
 import factory
 import pytest
 
 from tests.factories.base import BaseFactory
+from tests.factories.commodities import CommodityFactory
+from tests.factories.harvest_seasons import HarvestSeasonFactory
 from whimo.db.enums import TransactionLocation, TransactionStatus, TransactionType
 from whimo.db.enums.transactions import TransactionTraceability
-from whimo.db.models import Transaction
+from whimo.db.models import Transaction, User
 
 
 class TransactionFactory(BaseFactory[Transaction]):
@@ -41,6 +46,36 @@ class TransactionFactory(BaseFactory[Transaction]):
     seller = factory.SubFactory("tests.factories.users.UserFactory")
     buyer = factory.SubFactory("tests.factories.users.UserFactory")
     created_by = factory.LazyAttribute(lambda o: o.buyer if o.type == TransactionType.PRODUCER else o.seller)
+
+
+def create_conversion(
+    user: User,
+    group_id: UUID | None,
+    inputs: list[Decimal],
+    outputs: list[Decimal],
+) -> list[Transaction]:
+    harvest_season = HarvestSeasonFactory.create()
+    rows = [(-volume, user, None) for volume in inputs] + [(volume, None, user) for volume in outputs]
+
+    return [
+        TransactionFactory.create(
+            type=TransactionType.CONVERSION,
+            status=TransactionStatus.ACCEPTED,
+            group_id=group_id,
+            # A Faker-random code risks colliding with another commodity created earlier in the same
+            # test; derive a short, collision-free one instead of relying on chance.
+            commodity=CommodityFactory.create(
+                with_harvest_season=harvest_season,
+                code=f"{str(group_id or uuid4()).replace('-', '')[-12:]}-{row_index}",
+            ),
+            harvest_season=harvest_season,
+            volume=volume,
+            seller=seller,
+            buyer=buyer,
+            created_by=user,
+        )
+        for row_index, (volume, seller, buyer) in enumerate(rows)
+    ]
 
 
 @pytest.fixture(autouse=True)

@@ -242,6 +242,46 @@ class TestHarvestSeasonsList:
         assert response.status_code == HTTPStatus.OK, response_json
         assert response_json["data"] == []
 
+    @pytest.mark.parametrize(
+        ("accept_language", "expected_names"),
+        [
+            ("pt-BR", ["Cacau Out-Mar 2025", "Cacau 2024/25"]),
+            ("en-US", ["Cocoa Oct-Mar 2025", "Cocoa 2024/25"]),
+        ],
+    )
+    def test_translated_names(self, client: APIClient, accept_language: str, expected_names: list[str]) -> None:
+        # Arrange
+        group = CommodityGroupFactory.create(name="Cocoa", name_variants={"pt-BR": "Cacau"})
+        HarvestSeasonFactory.create(commodity_group=group, year=2025, start_month=10, duration_months=6)
+        HarvestSeasonFactory.create(
+            commodity_group=group, year=2024, start_month=10, duration_months=12, status=HarvestSeasonStatus.PAST
+        )
+        client.login(UserFactory.create())
+
+        # Act
+        response = client.get(path=self.URL, HTTP_ACCEPT_LANGUAGE=accept_language)
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response_json
+        assert [item["name"] for item in response_json["data"]] == expected_names
+
+    def test_names_follow_group_translations(self, client: APIClient) -> None:
+        # Arrange
+        group = CommodityGroupFactory.create(name="Cocoa")
+        HarvestSeasonFactory.create(commodity_group=group, year=2025, start_month=10, duration_months=12)
+        group.name_variants = {"pt-BR": "Cacau"}
+        group.save()
+        client.login(UserFactory.create())
+
+        # Act
+        response = client.get(path=self.URL, HTTP_ACCEPT_LANGUAGE="pt-BR")
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response_json
+        assert response_json["data"][0]["name"] == "Cacau 2025/26"
+
     def test_unauthorized(self, client: APIClient) -> None:
         # Act
         response = client.get(path=self.URL)

@@ -53,6 +53,7 @@
         'username': 'f3993a69e2ca7956',
       }),
       'data': None,
+      'group_id': None,
       'id': '00000000-0000-0000-0000-000000000000',
       'received_by': dict({
         'gadgets': list([
@@ -73,7 +74,7 @@
         'username': 'cd18fc9fb6494384',
       }),
       'status': 'read',
-      'type': 'geodata_missing',
+      'type': 'group_join_accepted',
     }),
     'success': True,
   })
@@ -120,6 +121,7 @@
           'status': 'pending',
         }),
       }),
+      'group_id': None,
       'id': '00000000-0000-0000-0000-000000000000',
       'received_by': dict({
         'gadgets': list([

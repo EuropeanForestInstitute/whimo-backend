@@ -21,6 +21,11 @@ TEST_MODE_MODEL_NAMES = {
     "historicalnotification",
     "notificationsettings",
     "historicalnotificationsettings",
+    "group",
+    "historicalgroup",
+    "groupmember",
+    "historicalgroupmember",
+    "groupevent",
 }
 
 # Additionally allowed only for allow_migrate: legacy models that Transaction and
@@ -50,9 +55,7 @@ class TestModeRouter:
         # and a User row routed to default are always a valid relation.
         return True
 
-    def allow_migrate(
-        self, db: str, _app_label: str, model_name: str | None = None, **hints: Any
-    ) -> bool | None:
+    def allow_migrate(self, db: str, _app_label: str, model_name: str | None = None, **hints: Any) -> bool | None:
         if db == "default":
             return True
         if db != "test_mode":

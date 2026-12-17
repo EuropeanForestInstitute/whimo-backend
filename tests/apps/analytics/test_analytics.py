@@ -9,6 +9,7 @@ from freezegun.api import FrozenDateTimeFactory
 from syrupy import SnapshotAssertion
 
 from tests.factories.commodities import CommodityFactory
+from tests.factories.groups import GroupMemberFactory
 from tests.factories.harvest_seasons import HarvestSeasonCommodityFactory, HarvestSeasonFactory
 from tests.factories.transactions import TransactionFactory
 from tests.factories.users import UserFactory
@@ -18,6 +19,8 @@ from whimo.analytics.constants import USER_ANALYTICS_CACHE_KEY
 from whimo.analytics.schemas.dto import AnalyticsDataDTO, UserMetricsDTO
 from whimo.common.schemas.base import DataResponse
 from whimo.db.enums import HarvestSeasonStatus
+from whimo.db.enums.groups import GroupMemberStatus
+from whimo.transactions.constants import LOCATION_S3_PREFIX
 
 pytestmark = [pytest.mark.django_db]
 
@@ -279,6 +282,32 @@ class TestUserAnalytics:
         assert response.status_code == HTTPStatus.OK, response_json
         data_response = DataResponse[UserMetricsDTO](**response_json)
         assert data_response.data.files_uploaded == 2  # noqa: PLR2004 Magic value used in comparison
+
+    @patch("whimo.analytics.services.default_storage.exists")
+    def test_group_files_are_the_ones_its_members_made_for_it(
+        self,
+        mock_storage_exists: Mock,
+        client: APIClient,
+    ) -> None:
+        # Arrange
+        user = UserFactory.create()
+        member = GroupMemberFactory.create(user=user)
+        GroupMemberFactory.create(user=user, status=GroupMemberStatus.LEFT)
+        group_tx = TransactionFactory.create(created_by=user, buyer=member.group.account, buyer_member=user)
+        TransactionFactory.create(created_by=user, buyer=user)
+        mock_storage_exists.return_value = True
+
+        client.login(user)
+
+        # Act
+        response = client.get(path=self.URL)
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.OK, response_json
+        data_response = DataResponse[UserMetricsDTO](**response_json)
+        assert data_response.data.files_uploaded == 1
+        mock_storage_exists.assert_called_once_with(f"{LOCATION_S3_PREFIX}/{group_tx.id}")
 
     @patch("whimo.analytics.services.default_storage.exists")
     def test_caching(

@@ -103,7 +103,7 @@ class TestTransactionExportResources:
         transaction_buyer_created = TransactionFactory.create(buyer=buyer, seller=seller, created_by=buyer)
         transaction_other_created = TransactionFactory.create(buyer=buyer, seller=seller, created_by=other_user)
 
-        resource = TransactionUserResource()
+        resource = TransactionUserResource(user_id=seller.id)
 
         # Act & Assert
         assert resource.dehydrate_created_by_role(transaction_seller_created) == "seller"

@@ -149,6 +149,15 @@ class OAuthService:
     @staticmethod
     def _fetch_user_with_gadget(userinfo: OAuthUserInfo) -> User:  # type: ignore
         gadget = Gadget.objects.select_related("user").get(identifier=userinfo.email, type=GadgetType.EMAIL)
+        if gadget.is_verified or not userinfo.email_verified:
+            return gadget.user
+
+        with transaction.atomic():
+            if not gadget.user.gadgets.filter(is_verified=True).exists():
+                gadget.user.set_unusable_password()
+                gadget.user.save(update_fields=["password"])
+            gadget.is_verified = True
+            gadget.save(update_fields=["updated_at", "is_verified"])
         return gadget.user
 
     @staticmethod

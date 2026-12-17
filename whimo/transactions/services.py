@@ -25,7 +25,15 @@ from whimo.contrib.tasks.users import send_email, send_sms
 from whimo.db.enums import GadgetType, HarvestSeasonStatus, TransactionAction, TransactionStatus, TransactionType
 from whimo.db.enums.notifications import NotificationType
 from whimo.db.enums.transactions import TransactionLocation, TransactionTraceability
-from whimo.db.models import Balance, Commodity, ConversionRecipe, HarvestSeason, HarvestSeasonCommodity, Transaction
+from whimo.db.models import (
+    Balance,
+    Commodity,
+    ConversionRecipe,
+    GroupMember,
+    HarvestSeason,
+    HarvestSeasonCommodity,
+    Transaction,
+)
 from whimo.db.storages import TransactionsStorage, UsersStorage
 from whimo.notifications.services.notifications import NotificationsService
 from whimo.notifications.services.notifications_push import NotificationsPushService
@@ -51,6 +59,7 @@ from whimo.transactions.schemas.errors import (
     LocationFileUploadError,
     RecipeNotFoundError,
     RecipientConflictError,
+    RecipientInSameGroupError,
     RecipientIsNotSpecifiedError,
     RecipientNotFoundError,
 )
@@ -85,9 +94,53 @@ class TransactionsService:
         return transaction
 
     @staticmethod
-    def list_transactions(user_id: UUID, request: TransactionListRequest) -> tuple[list[Transaction], Pagination]:
-        queryset = TransactionsStorage.filter_transactions(user_id, request)
-        return paginate_queryset(queryset=queryset, request=request)
+    def list_transactions(
+        user_id: UUID,
+        request: TransactionListRequest,
+    ) -> tuple[list[Transaction | list[Transaction]], Pagination]:
+        queryset = TransactionsStorage.filter_transactions(user_id, request, request.group_conversions)
+        items, pagination = paginate_queryset(queryset=queryset, request=request)
+
+        group_ids = {item.group_id for item in items if item.group_id} if request.group_conversions else set()
+        conversions = TransactionsStorage.get_conversions(group_ids) if group_ids else {}
+        return [conversions.get(item.group_id, item) if item.group_id else item for item in items], pagination
+
+    @staticmethod
+    def get_account_id(user_id: UUID, acting_id: UUID, transaction_id: UUID) -> UUID:
+        if acting_id == user_id or TransactionsStorage.select_user_transaction(acting_id, transaction_id).exists():
+            return acting_id
+        return user_id
+
+    @staticmethod
+    def get_requested(created_by_id: UUID, client_request_id: UUID | None) -> tuple[UUID, Transaction] | None:
+        if not client_request_id:
+            return None
+
+        transaction = Transaction.objects.filter(
+            created_by_id=created_by_id, client_request_id=client_request_id
+        ).first()
+        if not transaction:
+            return None
+
+        is_buyer = created_by_id in (transaction.buyer_id, transaction.buyer_member_id)
+        account_id = transaction.buyer_id if is_buyer else transaction.seller_id
+        return cast(UUID, account_id), TransactionsStorage.get_transaction_with_relations(transaction.pk)
+
+    @staticmethod
+    def get_requested_conversion(created_by_id: UUID, client_request_id: UUID | None) -> list[Transaction] | None:
+        if not client_request_id:
+            return None
+
+        group_id = (
+            Transaction.objects.filter(created_by_id=created_by_id, client_request_id=client_request_id)
+            .values_list("group_id", flat=True)
+            .first()
+        )
+        return TransactionsStorage.get_conversions({group_id})[group_id] if group_id else None
+
+    @staticmethod
+    def get_conversion(user_id: UUID, group_id: UUID) -> list[Transaction]:
+        return TransactionsStorage.get_user_conversion(user_id, group_id)
 
     @staticmethod
     def get_seller_traceability_counts(user_id: UUID, transaction_id: UUID) -> TraceabilityCountsDTO:
@@ -98,7 +151,7 @@ class TransactionsService:
         return TraceabilityCountsDTO(counts=counts)
 
     @staticmethod
-    def create_producer(user_id: UUID, request: TransactionProducerCreateRequest) -> Transaction:
+    def create_producer(user_id: UUID, created_by_id: UUID, request: TransactionProducerCreateRequest) -> Transaction:
         try:
             commodity = Commodity.objects.get(pk=request.commodity_id)
         except Commodity.DoesNotExist as err:
@@ -115,7 +168,10 @@ class TransactionsService:
         )
 
         traceability = TransactionsService._get_producer_traceability(request)
-        transaction = TransactionsMapper.from_producer_request(user_id, traceability, harvest_season_id, request)
+        transaction = TransactionsMapper.from_producer_request(
+            user_id, created_by_id, traceability, harvest_season_id, request
+        )
+        TransactionsService._set_creator_member(transaction, user_id, created_by_id)
         transaction.location_file_name = request.location_file.name if request.location_file else None
 
         with db_transaction.atomic():
@@ -132,12 +188,13 @@ class TransactionsService:
             elif phone := request.recipient.phone:
                 TransactionsService._send_invite_sms(phone)
 
-        transaction.buyer = User.objects.prefetch_gadgets().filter(pk=transaction.buyer_id).first()  # type: ignore
-        return transaction
+        return TransactionsStorage.get_transaction_with_relations(transaction.pk)
 
     @staticmethod
     @db_transaction.atomic
-    def create_downstream(user_id: UUID, request: TransactionDownstreamCreateRequest) -> Transaction:
+    def create_downstream(
+        user_id: UUID, created_by_id: UUID, request: TransactionDownstreamCreateRequest
+    ) -> Transaction:
         try:
             commodity = Commodity.objects.get(pk=request.commodity_id)
         except Commodity.DoesNotExist as err:
@@ -148,9 +205,10 @@ class TransactionsService:
 
         recipient, is_created = TransactionsService._get_or_create_recipient(request.recipient)
         recipient_id = recipient.id if recipient else None
+        account_id = recipient.acting_id if recipient else None
 
-        if recipient_id == user_id:
-            raise RecipientConflictError
+        if account_id == user_id:
+            raise RecipientConflictError if recipient_id == account_id else RecipientInSameGroupError
 
         if is_created and request.recipient:
             if email := request.recipient.email:
@@ -160,19 +218,22 @@ class TransactionsService:
 
         seller_id, buyer_id = TransactionsService._obtain_seller_id_and_buyer_id(
             user_id=user_id,
-            recipient_id=recipient_id,
+            recipient_id=account_id,
             action=request.action,
         )
 
         TransactionsService._validate_harvest_season_covers(request.harvest_season_id, [request.commodity_id])
 
         transaction = TransactionsMapper.from_downstream_request(
-            user_id=user_id,
+            created_by_id=created_by_id,
             seller_id=seller_id,
             buyer_id=buyer_id,
             harvest_season_id=request.harvest_season_id,
             request=request,
         )
+        TransactionsService._set_creator_member(transaction, user_id, created_by_id)
+        if recipient_id and account_id != recipient_id:
+            TransactionsService._set_side_member(transaction, account_id, recipient_id)  # type: ignore[arg-type]
 
         transaction.save()
 
@@ -185,24 +246,20 @@ class TransactionsService:
             )
             NotificationsPushService.send_push([notification.id])
 
-        if transaction.seller_id:
-            transaction.seller = User.objects.prefetch_gadgets().filter(pk=transaction.seller_id).first()  # type: ignore
-
-        if transaction.buyer_id:
-            transaction.buyer = User.objects.prefetch_gadgets().filter(pk=transaction.buyer_id).first()  # type: ignore
-
-        return transaction
+        return TransactionsStorage.get_transaction_with_relations(transaction.pk)
 
     @staticmethod
     def update_status(
         user_id: UUID,
+        created_by_id: UUID,
         transaction_id: UUID,
         request: TransactionStatusUpdateRequest,
     ) -> tuple[Transaction, Transaction | None]:
-        if request.status == TransactionStatus.ACCEPTED:
-            return TransactionsService._accept(user_id, transaction_id)
+        with db_transaction.atomic():
+            if request.status == TransactionStatus.ACCEPTED:
+                return TransactionsService._accept(user_id, created_by_id, transaction_id)
 
-        return TransactionsService._reject(user_id, transaction_id), None
+            return TransactionsService._reject(user_id, created_by_id, transaction_id), None
 
     @staticmethod
     def update_geodata(user_id: UUID, transaction_id: UUID, request: TransactionGeodataUpdateRequest) -> None:
@@ -231,7 +288,10 @@ class TransactionsService:
         except Transaction.DoesNotExist as err:
             raise NotFound(errors={"transaction": [transaction_id]}) from err
 
-        received_by_id = transaction.buyer_id if transaction.seller_id == user_id else transaction.seller_id
+        if transaction.seller_id == user_id:
+            received_by_id = transaction.buyer_member_id or transaction.buyer_id
+        else:
+            received_by_id = transaction.seller_member_id or transaction.seller_id
         if not received_by_id:
             raise RecipientIsNotSpecifiedError
 
@@ -259,7 +319,7 @@ class TransactionsService:
             notification = NotificationsService.create_from_transaction(
                 notification_type=NotificationType.GEODATA_MISSING,
                 transaction=transaction,
-                received_by_id=transaction.buyer_id,
+                received_by_id=transaction.buyer_member_id or transaction.buyer_id,
                 created_by_id=user_id,
             )
             NotificationsPushService.send_push([notification.id])
@@ -324,7 +384,16 @@ class TransactionsService:
 
         return (
             TransactionsStorage.get_chain_transactions(transaction_id)
-            .select_related("commodity", "commodity__group", "harvest_season", "seller", "buyer", "created_by")
+            .select_related(
+                "commodity",
+                "commodity__group",
+                "harvest_season",
+                "seller",
+                "buyer",
+                "seller__group",
+                "buyer__group",
+                "created_by",
+            )
             .prefetch_related("seller__gadgets", "buyer__gadgets")
         )
 
@@ -334,7 +403,16 @@ class TransactionsService:
     ) -> QuerySet[Transaction] | list[Transaction]:
         queryset = (
             TransactionsStorage.filter_transactions(user_id, request)
-            .select_related("commodity", "commodity__group", "harvest_season", "seller", "buyer", "created_by")
+            .select_related(
+                "commodity",
+                "commodity__group",
+                "harvest_season",
+                "seller",
+                "buyer",
+                "seller__group",
+                "buyer__group",
+                "created_by",
+            )
             .prefetch_related("seller__gadgets", "buyer__gadgets")
         )
         if not request.include_chain:
@@ -357,6 +435,8 @@ class TransactionsService:
                 "harvest_season",
                 "seller",
                 "buyer",
+                "seller__group",
+                "buyer__group",
                 "created_by",
             )
             .prefetch_related("seller__gadgets", "buyer__gadgets")
@@ -368,7 +448,7 @@ class TransactionsService:
         return transactions
 
     @staticmethod
-    def create_conversion(user_id: UUID, request: ConversionCreateRequest) -> list[Transaction]:
+    def create_conversion(user_id: UUID, created_by_id: UUID, request: ConversionCreateRequest) -> list[Transaction]:
         try:
             recipe = ConversionRecipe.objects.prefetch_conversion_data().get(id=request.recipe_id)
         except ConversionRecipe.DoesNotExist as err:
@@ -422,6 +502,7 @@ class TransactionsService:
         with db_transaction.atomic():
             input_balances_to_update, input_transactions = TransactionsService._process_conversion_inputs(
                 user_id=user_id,
+                created_by_id=created_by_id,
                 input_commodities=input_commodities,
                 harvest_season_id=request.harvest_season_id,
                 traceability=traceability,
@@ -431,6 +512,7 @@ class TransactionsService:
             output_balances_to_update, output_balances_to_create, output_transactions = (
                 TransactionsService._process_conversion_outputs(
                     user_id=user_id,
+                    created_by_id=created_by_id,
                     output_commodities=output_commodities,
                     harvest_season_id=request.harvest_season_id,
                     traceability=traceability,
@@ -440,6 +522,9 @@ class TransactionsService:
 
             all_balances_to_update = input_balances_to_update + output_balances_to_update
             all_transactions = input_transactions + output_transactions
+            for transaction in all_transactions:
+                transaction.client_created_at = request.client_created_at
+                TransactionsService._set_creator_member(transaction, user_id, created_by_id)
 
             if all_balances_to_update:
                 Balance.objects.bulk_update(all_balances_to_update, ["volume", "updated_at"])
@@ -447,9 +532,10 @@ class TransactionsService:
             if output_balances_to_create:
                 Balance.objects.bulk_create(output_balances_to_create)
 
+            all_transactions[0].client_request_id = request.client_request_id
             Transaction.objects.bulk_create(all_transactions)
 
-            return all_transactions
+        return TransactionsStorage.get_user_conversion(user_id, group_id)
 
     @staticmethod
     def _upload_location_file(transaction_id: UUID, location_file: InMemoryUploadedFile | None) -> None:
@@ -462,8 +548,10 @@ class TransactionsService:
             raise LocationFileUploadError from exc
 
     @staticmethod
-    def _accept(user_id: UUID, transaction_id: UUID) -> tuple[Transaction, Transaction | None]:
-        transaction = TransactionsStorage.get_incoming_transaction(user_id, transaction_id, allow_created_by=False)
+    def _accept(user_id: UUID, created_by_id: UUID, transaction_id: UUID) -> tuple[Transaction, Transaction | None]:
+        transaction = TransactionsStorage.get_incoming_transaction(
+            user_id, created_by_id, transaction_id, allow_created_by=False
+        )
 
         seller_balance: Balance | None = None
         buyer_balance: Balance | None = None
@@ -496,10 +584,16 @@ class TransactionsService:
 
                 auto_transaction = TransactionsMapper.to_automatic_transaction(
                     user_id=seller_id,
+                    created_by_id=created_by_id if seller_id == user_id else transaction.created_by_id,
                     commodity_id=transaction.commodity_id,
                     harvest_season_id=harvest_season_id,
                     negative_volume=seller_balance.volume - transaction.volume,
                 )
+                if seller_id == user_id:
+                    TransactionsService._set_creator_member(auto_transaction, seller_id, created_by_id)
+                elif transaction.seller_member_id:
+                    auto_transaction.buyer_member_id = transaction.seller_member_id
+                    auto_transaction.created_by_name = transaction.created_by_name
                 seller_balance.volume += auto_transaction.volume
                 auto_transaction.save()
                 auto_transaction = TransactionsStorage.get_transaction_with_relations(auto_transaction.pk)
@@ -519,7 +613,18 @@ class TransactionsService:
                 commodity_id=transaction.commodity_id,
                 harvest_season_id=harvest_season_id,
             )
-            transaction.save(update_fields=["updated_at", "status", "expires_at", "traceability"])
+            if user_id != created_by_id:
+                TransactionsService._set_side_member(transaction, user_id, created_by_id)
+            transaction.save(
+                update_fields=[
+                    "updated_at",
+                    "status",
+                    "expires_at",
+                    "traceability",
+                    "seller_member",
+                    "buyer_member",
+                ]
+            )
 
             notification = NotificationsService.create_from_transaction(
                 notification_type=NotificationType.TRANSACTION_ACCEPTED,
@@ -529,16 +634,25 @@ class TransactionsService:
             )
             NotificationsPushService.send_push([notification.id])
 
-        return transaction, auto_transaction
+        return TransactionsStorage.get_transaction_with_relations(transaction.pk), auto_transaction
 
     @staticmethod
-    def _reject(user_id: UUID, transaction_id: UUID) -> Transaction:
-        transaction = TransactionsStorage.get_incoming_transaction(user_id, transaction_id, allow_created_by=True)
+    def _reject(user_id: UUID, member_id: UUID, transaction_id: UUID) -> Transaction:
+        transaction = TransactionsStorage.get_incoming_transaction(
+            user_id, member_id, transaction_id, allow_created_by=True
+        )
+        if user_id != member_id:
+            TransactionsService._set_side_member(transaction, user_id, member_id)
+        TransactionsService._close_as_rejected(transaction, user_id)
+        return TransactionsStorage.get_transaction_with_relations(transaction.pk)
+
+    @staticmethod
+    def _close_as_rejected(transaction: Transaction, user_id: UUID) -> None:
         transaction.status = TransactionStatus.REJECTED
         transaction.expires_at = None
 
         with db_transaction.atomic():
-            transaction.save(update_fields=["updated_at", "status", "expires_at"])
+            transaction.save(update_fields=["updated_at", "status", "expires_at", "seller_member", "buyer_member"])
             notification = NotificationsService.create_from_transaction(
                 notification_type=NotificationType.TRANSACTION_REJECTED,
                 transaction=transaction,
@@ -548,7 +662,25 @@ class TransactionsService:
 
         NotificationsPushService.send_push([notification.id])
 
-        return transaction
+    @staticmethod
+    def _set_creator_member(transaction: Transaction, account_id: UUID, created_by_id: UUID) -> None:
+        if account_id == created_by_id:
+            return
+
+        member = (
+            GroupMember.objects.filter(user_id=created_by_id, group__account_id=account_id)
+            .order_by("-joined_at")
+            .first()
+        )
+        transaction.created_by_name = member.name if member else None
+        TransactionsService._set_side_member(transaction, account_id, created_by_id)
+
+    @staticmethod
+    def _set_side_member(transaction: Transaction, account_id: UUID, member_id: UUID) -> None:
+        if transaction.seller_id == account_id:
+            transaction.seller_member_id = member_id
+        if transaction.buyer_id == account_id:
+            transaction.buyer_member_id = member_id
 
     @staticmethod
     def _get_producer_traceability(request: TransactionProducerCreateRequest) -> TransactionTraceability:
@@ -577,7 +709,7 @@ class TransactionsService:
             # A deleted account keeps its username while its gadgets are gone, so the
             # User ID is the one way a transaction could still reach one.
             try:
-                user = User.objects.get(username=username, is_deleted=False)
+                user = User.objects.get(username=username, is_deleted=False, is_group=False)
                 return user, False
             except User.DoesNotExist as err:
                 raise RecipientNotFoundError(errors={"recipient": [username]}) from err
@@ -683,9 +815,11 @@ class TransactionsService:
     def _read_location_file(transaction_id: UUID) -> bytes | None:
         try:
             return cast(bytes, default_storage.open(f"{LOCATION_S3_PREFIX}/{transaction_id}").read())
-        except Exception:
+        except FileNotFoundError:
             logger.warning("Transaction %s location file is missing", transaction_id)
             return None
+        except Exception as exc:
+            raise LocationFileDownloadError from exc
 
     @staticmethod
     def _add_location_file(farm: Transaction, location_file: bytes, zip_file: zipfile.ZipFile) -> list[Feature]:
@@ -828,8 +962,9 @@ class TransactionsService:
         return cast(UUID, harvest_season_id)
 
     @staticmethod
-    def _process_conversion_inputs(
+    def _process_conversion_inputs(  # noqa: PLR0913 Too many arguments in function definition
         user_id: UUID,
+        created_by_id: UUID,
         input_commodities: dict[UUID, Decimal],
         harvest_season_id: UUID,
         traceability: TransactionTraceability,
@@ -863,6 +998,7 @@ class TransactionsService:
 
             transaction = TransactionsMapper.to_conversion_transaction(
                 user_id=user_id,
+                created_by_id=created_by_id,
                 commodity_id=commodity_id,
                 harvest_season_id=harvest_season_id,
                 volume=volume,
@@ -875,8 +1011,9 @@ class TransactionsService:
         return balances_to_update, transactions
 
     @staticmethod
-    def _process_conversion_outputs(
+    def _process_conversion_outputs(  # noqa: PLR0913 Too many arguments in function definition
         user_id: UUID,
+        created_by_id: UUID,
         output_commodities: dict[UUID, Decimal],
         harvest_season_id: UUID,
         traceability: TransactionTraceability,
@@ -911,6 +1048,7 @@ class TransactionsService:
 
             transaction = TransactionsMapper.to_conversion_transaction(
                 user_id=user_id,
+                created_by_id=created_by_id,
                 commodity_id=commodity_id,
                 harvest_season_id=harvest_season_id,
                 volume=volume,

@@ -119,6 +119,39 @@ class Transaction(BaseModel):
         help_text=_("User who created this transaction"),
     )
 
+    seller_member = models.ForeignKey(
+        "db.User",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text=_("Group member who acts for the seller group, the only one who can accept or reject for it"),
+    )
+    buyer_member = models.ForeignKey(
+        "db.User",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+        help_text=_("Group member who acts for the buyer group, the only one who can accept or reject for it"),
+    )
+    client_created_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text=_("When the transaction was made on the device, for transactions created offline"),
+    )
+    client_request_id = models.UUIDField(
+        null=True,
+        blank=True,
+        help_text=_("ID the app sent with the create request, a repeated request returns this transaction"),
+    )
+    created_by_name = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        help_text=_("Name in the group of the member who created this transaction"),
+    )
+
     harvest_season = models.ForeignKey(
         "db.HarvestSeason",
         on_delete=models.PROTECT,
@@ -156,3 +189,13 @@ class Transaction(BaseModel):
         verbose_name = _("Transaction")
         verbose_name_plural = _("Transactions")
         ordering = ("-created_at", "-commodity_id")
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(volume__gt=0) | models.Q(type=TransactionType.CONVERSION),
+                name="transaction_volume_positive",
+            ),
+            models.UniqueConstraint(
+                fields=("created_by", "client_request_id"),
+                name="transaction_client_request_unique",
+            ),
+        )

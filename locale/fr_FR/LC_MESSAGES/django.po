@@ -478,3 +478,63 @@ msgstr "Mot de passe modifié"
 
 msgid "Profile deleted"
 msgstr "Profil supprimé"
+
+# Groups
+# ----------------------------------------------------------------------------------------------------------------------
+
+msgid "Group not found"
+msgstr "Groupe introuvable"
+
+msgid "User not found"
+msgstr "Utilisateur introuvable"
+
+msgid "You are not a member of a group"
+msgstr "Vous n'êtes membre d'aucun groupe"
+
+msgid "Only a group admin can do this"
+msgstr "Seul un administrateur du groupe peut faire cela"
+
+msgid "You are already a member of a group"
+msgstr "Vous êtes déjà membre d'un groupe"
+
+msgid "You already have a pending join request"
+msgstr "Vous avez déjà une demande d'adhésion en attente"
+
+msgid "This user is already a member of the group or invited to it"
+msgstr "Cet utilisateur est déjà membre du groupe ou y a déjà été invité"
+
+msgid "This is no longer available"
+msgstr "Ceci n'est plus disponible"
+
+msgid "This member is already an admin"
+msgstr "Ce membre est déjà administrateur"
+
+msgid "An admin offer to this member is still pending"
+msgstr "Une proposition d'administrateur pour ce membre est toujours en attente"
+
+msgid "Make another member an admin before leaving the group"
+msgstr "Nommez un autre membre administrateur avant de quitter le groupe"
+
+msgid "There is no group you can restore"
+msgstr "Il n'y a aucun groupe que vous puissiez restaurer"
+
+msgid "The transaction was made after your group membership ended"
+msgstr "La transaction a été effectuée après la fin de votre adhésion au groupe"
+
+msgid "Leave the group instead of removing yourself"
+msgstr "Quittez le groupe au lieu de vous retirer"
+
+msgid "Enter a User ID, an email or a phone number"
+msgstr "Saisissez un ID utilisateur, une adresse e-mail ou un numéro de téléphone"
+
+msgid "Name is required to accept an invitation"
+msgstr "Un nom est requis pour accepter une invitation"
+
+msgid "Transaction recipient is a member of the same group"
+msgstr "Le destinataire de la transaction est membre du même groupe"
+
+msgid "The transaction time cannot be in the future"
+msgstr "L'heure de la transaction ne peut pas être dans le futur"
+
+msgid "Leave the group before deleting the account"
+msgstr "Quittez le groupe avant de supprimer le compte"

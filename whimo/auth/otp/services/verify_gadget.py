@@ -10,6 +10,7 @@ from whimo.auth.otp.services.base import BaseOTPService
 from whimo.common.schemas.errors import NotFound
 from whimo.db.enums import GadgetType
 from whimo.db.models import Gadget
+from whimo.groups.services import GroupsService
 
 
 @dataclass(slots=True)
@@ -42,3 +43,4 @@ class VerifyGadgetService:
 
         gadget.is_verified = True
         gadget.save(update_fields=["updated_at", "is_verified"])
+        GroupsService.attach_invitations(user_id=gadget.user_id, contact=gadget.identifier)

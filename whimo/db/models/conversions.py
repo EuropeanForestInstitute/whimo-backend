@@ -36,12 +36,18 @@ class ConversionRecipe(BaseModel):
         max_length=255,
         help_text=_("Name or description of this conversion recipe"),
     )
+    name_variants = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=_("Name translations keyed by language code"),
+    )
 
     history = HistoricalRecords(
         excluded_fields=(
             "pk",
             "created_at",
             "updated_at",
+            "name_variants",
         ),
         table_name="conversion_recipes_history",
     )

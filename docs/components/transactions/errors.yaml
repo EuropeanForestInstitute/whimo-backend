@@ -1,0 +1,39 @@
+TransactionCreateConflictError:
+  description: |
+    Either a harvest season conflict (see HarvestSeasonConflictError in harvest_seasons/errors.yaml) or
+    groups.membership_inactive: the
+    transaction was made after the caller's group membership ended, so it is refused and stored nowhere.
+    errors.left_at says when the membership ended. transactions.recipient_in_same_group: the recipient is a
+    member of the caller's group, and deals inside one group are not allowed.
+  content:
+    application/json:
+      schema:
+        allOf:
+          - $ref: '../common/schemas.yaml#/ErrorResponse'
+          - type: object
+            properties:
+              message:
+                type: string
+                default: Transaction cannot be created
+              code:
+                type: string
+                enum:
+                  - transactions.insufficient_harvest_season_balance
+                  - harvest_seasons.active_not_configured
+                  - groups.membership_inactive
+                  - transactions.recipient_in_same_group
+              errors:
+                type: object
+                properties:
+                  harvest_season_id:
+                    type: string
+                    format: uuid
+                  available_volume:
+                    type: number
+                    format: double
+                  requested_volume:
+                    type: number
+                    format: double
+                  left_at:
+                    type: string
+                    format: date-time

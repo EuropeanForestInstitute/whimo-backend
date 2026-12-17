@@ -21,6 +21,7 @@
         'id': '00000000-0000-0000-0000-000000000000',
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '4232',
         'group': dict({
@@ -34,9 +35,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000001',
+      'created_by_name': None,
+      'created_by_username': '412c876d8efb2a3f',
       'expires_at': None,
       'farm_latitude': -56.19,
       'farm_longitude': -81.93,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'id': '00000000-0000-0000-0000-000000000000',
@@ -66,6 +70,7 @@
         'id': '00000000-0000-0000-0000-000000000001',
         'username': '412c876d8efb2a3f',
       }),
+      'seller_group': None,
       'signed_volume': 71.12,
       'status': 'no_response',
       'traceability': 'full',
@@ -100,6 +105,7 @@
         'id': '00000000-0000-0000-0000-000000000001',
         'username': 'af3993a69e2ca795',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '3511',
         'group': dict({
@@ -113,9 +119,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': -10.53,
       'farm_longitude': -149.26,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'id': '00000000-0000-0000-0000-000000000003',
@@ -145,6 +154,7 @@
         'id': '00000000-0000-0000-0000-000000000000',
         'username': 'cd18fc9fb6494384',
       }),
+      'seller_group': None,
       'signed_volume': 539.73,
       'status': 'pending',
       'traceability': 'incomplete',
@@ -186,6 +196,7 @@
         'id': '00000000-0000-0000-0000-000000000000',
         'username': 'cd18fc9fb6494384',
       }),
+      'buyer_group': None,
       'commodity': dict({
         'code': '6593',
         'group': dict({
@@ -199,9 +210,12 @@
       }),
       'created_at': '2020-01-01T00:00:00Z',
       'created_by_id': '00000000-0000-0000-0000-000000000000',
+      'created_by_name': None,
+      'created_by_username': 'cd18fc9fb6494384',
       'expires_at': None,
       'farm_latitude': 77.89,
       'farm_longitude': -113.19,
+      'group_id': None,
       'harvest_season': dict({
         'end_date': '2026-09-01',
         'id': '00000000-0000-0000-0000-000000000000',
@@ -214,6 +228,7 @@
       'is_buying_from_farmer': True,
       'location': 'file',
       'seller': None,
+      'seller_group': None,
       'signed_volume': 842.2,
       'status': 'accepted',
       'traceability': 'incomplete',

@@ -14,6 +14,13 @@ NotificationTypesParam:
         - transaction_expired
         - geodata_missing
         - geodata_updated
+        - group_invited
+        - group_join_requested
+        - group_join_accepted
+        - group_join_rejected
+        - group_removed
+        - group_admin_offered
+        - group_inactive
 
 NotificationStatusParam:
   name: status
@@ -48,6 +55,15 @@ NotificationCreatedByParam:
   name: created_by_id
   in: query
   description: Filter notifications by creator user ID
+  required: false
+  schema:
+    type: string
+    format: uuid
+
+NotificationGroupParam:
+  name: group_id
+  in: query
+  description: Return the notifications of this group. Without it the personal notifications are returned
   required: false
   schema:
     type: string

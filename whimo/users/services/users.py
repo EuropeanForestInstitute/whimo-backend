@@ -5,8 +5,9 @@ from django.db import transaction
 
 from whimo.common.schemas.errors import NotFound
 from whimo.common.utils import get_user_model
+from whimo.db.enums.groups import GroupMemberStatus
 from whimo.users.schemas.dto import UserExistsDTO
-from whimo.users.schemas.errors import InvalidCurrentPasswordError
+from whimo.users.schemas.errors import InvalidCurrentPasswordError, ProfileInGroupError
 from whimo.users.schemas.requests import PasswordChangeRequest
 
 User = get_user_model()
@@ -23,7 +24,7 @@ class UsersService:
 
     @staticmethod
     def check_username_exists(username: str) -> UserExistsDTO:
-        return UserExistsDTO(exists=User.objects.filter(username=username, is_deleted=False).exists())
+        return UserExistsDTO(exists=User.objects.filter(username=username, is_deleted=False, is_group=False).exists())
 
     @staticmethod
     def change_password(user_id: UUID, payload: PasswordChangeRequest) -> None:
@@ -44,6 +45,9 @@ class UsersService:
             user = User.objects.get(pk=user_id)
         except User.DoesNotExist as err:
             raise NotFound(errors={"user": [user_id]}) from err
+
+        if user.memberships.filter(status=GroupMemberStatus.ACTIVE).exists():
+            raise ProfileInGroupError
 
         with transaction.atomic():
             user.is_deleted = True

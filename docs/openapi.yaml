@@ -5,6 +5,10 @@ info:
   description: |
     API documentation for the Whimo application.
 
+    Test mode: every endpoint except authentication is also served under /api/v1/test/. It works on a separate
+    copy of transactions, balances, notifications and groups, so testers never touch real data. Users, the
+    commodity catalogue and everything else are shared. Log in at the regular /api/v1/auth/ endpoints.
+
     Harvest season rules the whole contract rests on:
 
     - A transaction carries exactly one harvest season. There is no partial distribution between seasons,
@@ -17,6 +21,20 @@ info:
       season. In a past or archived season the transaction simply cannot be accepted until the seller
       raises the balance.
     - A traceability chain never crosses a season boundary.
+
+    Group account rules:
+
+    - A user is in at most one group. While the user is an active member, every endpoint that reads or
+      writes the caller's transactions and balances works on the group: /transactions/, the balance
+      endpoints, the downloads and analytics. action=buying and action=selling are relative to the group.
+      The user's personal transactions and balances return after leaving.
+    - Every member sees every group transaction. A transaction is registered by a member, named by
+      created_by_id, created_by_username and created_by_name. The All / My toggle is created_by_id set to
+      the caller's own id.
+    - The counterparty sees the member who acted and the group, in seller_group and buyer_group.
+    - Downloads of the filtered transaction list are admin-only in a group. Downloads of a single
+      transaction and its chain stay open to every member and to the counterparty.
+    - Groups in test mode are separate from production ones.
   version: 1.0.0
 
 servers:
@@ -265,13 +283,15 @@ paths:
     delete:
       tags: [ Users ]
       summary: Delete user account
-      description: Deletes the user's account
+      description: Deletes the user's account. An active group member must leave the group first.
       operationId: deleteUserProfile
       responses:
         '200':
           $ref: './components/users/responses.yaml#/ProfileDeletedResponse'
         '401':
           $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '409':
+          $ref: './components/users/errors.yaml#/ProfileInGroupError'
 
   /users/profile/password/:
     patch:
@@ -362,7 +382,17 @@ paths:
     get:
       tags: [ Notifications ]
       summary: List notifications
-      description: Returns a paginated list of user's notifications
+      description: |
+        Returns a paginated list of user's notifications. Without group_id it returns personal notifications,
+        with group_id the notifications of that group.
+
+        Each item uses the same fields as [Get notification details](#/Notifications/getNotificationDetails),
+        which shows examples for the group notification types.
+
+        A push goes out only while the notification matches the receiver's current context: group
+        notifications while the receiver is a member of that group, personal ones while the receiver is in no
+        group. A personal geodata_missing push goes out regardless of the receiver's group. Test mode
+        stores notifications without sending pushes.
       operationId: listNotifications
       parameters:
         - $ref: './components/common/parameters.yaml#/SearchParameter'
@@ -373,6 +403,7 @@ paths:
         - $ref: './components/notifications/parameters.yaml#/NotificationCreatedAtFromParam'
         - $ref: './components/notifications/parameters.yaml#/NotificationCreatedAtToParam'
         - $ref: './components/notifications/parameters.yaml#/NotificationCreatedByParam'
+        - $ref: './components/notifications/parameters.yaml#/NotificationGroupParam'
       responses:
         '200':
           $ref: './components/notifications/responses.yaml#/NotificationsListResponse'
@@ -385,7 +416,9 @@ paths:
     get:
       tags: [ Notifications ]
       summary: Get notification details
-      description: Returns detailed information about a specific notification
+      description: |
+        Returns the notification object for the caller. Select a group example in the response to see
+        the event type and fields that the app can use to render its text.
       operationId: getNotificationDetails
       parameters:
         - $ref: './components/notifications/parameters.yaml#/NotificationIdParameter'
@@ -480,6 +513,525 @@ paths:
           $ref: './components/common/errors.yaml#/UnauthorizedError'
         '403':
           $ref: './components/common/errors.yaml#/ForbiddenError'
+
+  /groups/status/:
+    get:
+      tags: [ Groups ]
+      summary: Get my group account state
+      description: |
+        Everything the Group account entry point and the Home badge need: the active group with the caller's
+        role and pending admin offer, the pending join request, an inactive group still in its grace period,
+        an unseen removal for the popup, and the number of pending invitations. Works in the personal account.
+        The first response that returns the group after an admin accepted the caller's join request marks the
+        moment the caller learned they joined: offline transactions made before it stay personal.
+      operationId: getGroupAccountStatus
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupAccountStatusResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+
+  /groups/:
+    post:
+      tags: [ Groups ]
+      summary: Create group
+      description: |
+        Creates a group with a generated Group ID. The caller becomes its first admin, and new transactions
+        and balances belong to the group from now on. Refused while the caller is an active member of a group
+        Creating a group cancels the caller's pending join request and ends access to an inactive group still
+        in its grace period; warn first when status returns either. Adds a created event to the group history.
+      operationId: createGroup
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupCreateRequest'
+      responses:
+        '201':
+          $ref: './components/groups/responses.yaml#/GroupCreatedResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/join-request/:
+    post:
+      tags: [ Groups ]
+      summary: Request to join a group
+      description: |
+        Sends a join request to the admins of the group with this Group ID. The caller stays in the personal
+        account until an admin accepts. A wrong Group ID and an inactive group both return groups.not_found.
+        Refused with groups.request_pending while another request is pending, with groups.already_member
+        while the caller is in a group, and with groups.name_taken while an active member or another pending
+        request of the group uses the same name. Access to the caller's inactive group ends only when the request is
+        accepted; ends_inactive_group says the warning is due. Former members can request again.
+      operationId: createGroupJoinRequest
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupJoinRequest'
+      responses:
+        '201':
+          $ref: './components/groups/responses.yaml#/GroupJoinRequestResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+    delete:
+      tags: [ Groups ]
+      summary: Cancel my join request
+      description: |
+        Cancels the caller's pending join request. Admins then see it as no longer available.
+      operationId: cancelGroupJoinRequest
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupJoinRequestCancelledResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+
+  /groups/join-request/resend/:
+    post:
+      tags: [ Groups ]
+      summary: Resend my join request
+      description: |
+        Notifies the admins about the caller's pending join request again.
+      operationId: resendGroupJoinRequest
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupJoinRequestResentResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+
+  /groups/removal/seen/:
+    post:
+      tags: [ Groups ]
+      summary: Mark my removal as seen
+      description: |
+        Call after showing the "You were removed from the group" popup, so status no longer returns the removal.
+      operationId: markGroupRemovalSeen
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupRemovalSeenResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+
+  /groups/restore/:
+    post:
+      tags: [ Groups ]
+      summary: Restore an inactive group
+      description: |
+        Restores the group the caller made inactive by leaving as its last admin. The caller becomes its admin
+        again and the group is fully active. Available for 10 days, and only if the caller has not created or
+        joined another group since. Transactions are booked on the group again only from the restore on: an
+        offline transaction made before it is personal, so upload the queue before leaving.
+      operationId: restoreGroup
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/inactive/history/:
+    get:
+      tags: [ Groups ]
+      summary: List inactive group history
+      description: |
+        History of the group the caller made inactive by leaving as its last admin, read only and in the same
+        format as /groups/current/history/. Available while the group can be restored: for 10 days and only if
+        the caller has not created or joined another group since, otherwise groups.restore_unavailable.
+      operationId: listInactiveGroupHistory
+      parameters:
+        - $ref: './components/common/parameters.yaml#/PageParameter'
+        - $ref: './components/common/parameters.yaml#/PageSizeParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupEventsListResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/inactive/download/csv/:
+    get:
+      tags: [ Groups ]
+      summary: Download inactive group data
+      description: |
+        Download group data from the inactive group screen: the same CSV as /transactions/download/csv/ for
+        all transactions of the group, available while restore is.
+      operationId: downloadInactiveGroupCsv
+      responses:
+        '200':
+          $ref: './components/transactions/responses.yaml#/TransactionListCsvDownloadResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/invitations/:
+    get:
+      tags: [ Groups ]
+      summary: List my invitations
+      description: |
+        Pending invitations addressed to the caller. A caller who is already in a group still receives them, with
+        can_accept false; once the caller accepts one, the others show as no longer available.
+      operationId: listGroupInvitations
+      parameters:
+        - $ref: './components/common/parameters.yaml#/PageParameter'
+        - $ref: './components/common/parameters.yaml#/PageSizeParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupInvitationsListResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+
+  /groups/invitations/{member_id}/:
+    get:
+      tags: [ Groups ]
+      summary: Get an invitation
+      description: |
+        Invitation details, checked for validity when opened. A cancelled or decided invitation is returned
+        with can_accept false and blocked_reason no_longer_available.
+      operationId: getGroupInvitation
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupInvitationResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+
+  /groups/invitations/{member_id}/status/:
+    patch:
+      tags: [ Groups ]
+      summary: Accept or decline an invitation
+      description: |
+        Accepting needs the caller's full name for the group and fails with groups.already_member while the
+        caller is in a group, and with groups.name_taken while an active member or a pending join request of
+        the group uses the same name; the invitation stays pending, so the caller can retry with another name. Accepting cancels the caller's pending join request, ends access to an inactive
+        group still in its grace period and adds a joined event to the group history. Other invitations stay
+        pending with can_accept false and blocked_reason in_group while the caller is in a group, and can be
+        accepted again after the caller leaves. The response carries the group when accepted and null when declined.
+      operationId: updateGroupInvitationStatus
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupInvitationDecisionRequest'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupInvitationUpdatedResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/current/:
+    get:
+      tags: [ Groups ]
+      summary: Get my group
+      description: |
+        The group page of the caller's group. Every member sees it; the join request counters are for admins.
+      operationId: getGroup
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+    patch:
+      tags: [ Groups ]
+      summary: Rename the group
+      description: |
+        Admin only. Adds a renamed event to the group history.
+      operationId: renameGroup
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupUpdateRequest'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+
+  /groups/current/leave/:
+    post:
+      tags: [ Groups ]
+      summary: Leave the group
+      description: |
+        The caller goes back to the personal account; group transactions and balances stay with the group.
+        The app must block this while it holds unsynced transactions: the backend cannot see them.
+        An admin can leave while another admin remains. The last admin cannot leave while other active
+        members remain: make another member admin first, or the request fails with groups.last_admin. The last member leaving makes the group inactive, and the
+        response returns it with the end of its 10-day grace period. Pending transactions addressed to the
+        caller stay pending until they expire: nobody else in the group can accept them. Adds a left event to the group history.
+      operationId: leaveGroup
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupLeftResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/current/history/:
+    get:
+      tags: [ Groups ]
+      summary: List group history
+      description: |
+        Group events, newest first: created, joined, left, removed, made_admin and renamed. Transactions
+        are not part of the history. Every member can see it.
+      operationId: listGroupHistory
+      parameters:
+        - $ref: './components/common/parameters.yaml#/PageParameter'
+        - $ref: './components/common/parameters.yaml#/PageSizeParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupEventsListResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+
+  /groups/current/members/:
+    get:
+      tags: [ Groups ]
+      summary: List group members
+      description: |
+        The Active or Invited tab, or former members for the members filter of /transactions/. Search matches
+        User ID and the member's name in the group.
+      operationId: listGroupMembers
+      parameters:
+        - $ref: './components/common/parameters.yaml#/SearchParameter'
+        - $ref: './components/groups/parameters.yaml#/MemberStatusParameter'
+        - $ref: './components/common/parameters.yaml#/PageParameter'
+        - $ref: './components/common/parameters.yaml#/PageSizeParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupMembersListResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+
+  /groups/current/members/{member_id}/:
+    get:
+      tags: [ Groups ]
+      summary: Get member profile
+      description: |
+        Every member can open the profile of any active or former member. Use user_id with the created_by_id
+        filter of /transactions/ to list the member's transactions.
+      operationId: getGroupMember
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupMemberProfileResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+    delete:
+      tags: [ Groups ]
+      summary: Remove a member
+      description: |
+        Admin only, also when the member is offline. Show the sync warning with last_synced_at first:
+        transactions the member makes after removal are refused when they sync. Pending transactions addressed
+        to the member stay pending until they expire. The member gets a group_removed
+        notification and the removal in status. Admins cannot remove themselves (groups.cannot_remove_self,
+        400): they leave instead. Admins cannot remove other admins (groups.cannot_remove_admin, 403).
+        Adds a removed event to the group history.
+      operationId: removeGroupMember
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupMemberRemovedResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+
+  /groups/current/members/{member_id}/admin/:
+    post:
+      tags: [ Groups ]
+      summary: Offer the admin role
+      description: |
+        Admin only. Sends an admin offer to an active member who is not an admin yet. The role changes only
+        when the member accepts.
+      operationId: offerGroupAdmin
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupAdminOfferSentResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/current/admin-offer/:
+    get:
+      tags: [ Groups ]
+      summary: Get my admin offer
+      description: |
+        The pending admin offer to the caller, checked for validity when opened. 404 when there is none.
+      operationId: getGroupAdminOffer
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupAdminOfferResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+
+  /groups/current/admin-offer/status/:
+    patch:
+      tags: [ Groups ]
+      summary: Accept or decline my admin offer
+      description: |
+        Accepting makes the caller one more admin: the other admins keep the role, other pending admin offers
+        in the group stay pending and a made_admin event is added to the group history. All admins have the
+        same rights. The response carries the group.
+      operationId: updateGroupAdminOfferStatus
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupDecisionRequest'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupAdminOfferUpdatedResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/current/requests/:
+    get:
+      tags: [ Groups ]
+      summary: List join requests
+      description: |
+        Admin only. Pending join requests with is_seen for the blue or grey indicator.
+      operationId: listGroupJoinRequests
+      parameters:
+        - $ref: './components/common/parameters.yaml#/PageParameter'
+        - $ref: './components/common/parameters.yaml#/PageSizeParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupJoinRequestsListResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+
+  /groups/current/requests/{member_id}/:
+    get:
+      tags: [ Groups ]
+      summary: Get a join request
+      description: |
+        Admin only. Request details with email and phone. Opening marks the request as seen for every admin.
+        A cancelled or decided request is returned with is_available false.
+      operationId: getGroupJoinRequest
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupJoinRequestDetailResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+
+  /groups/current/requests/{member_id}/status/:
+    patch:
+      tags: [ Groups ]
+      summary: Accept or reject a join request
+      description: |
+        Admin only. Fails with groups.no_longer_available when the user cancelled the request or another admin
+        decided it, and with groups.already_member when the user joined another group meanwhile. Accepting
+        adds a joined event to the group history.
+      operationId: updateGroupJoinRequestStatus
+      parameters:
+        - $ref: './components/groups/parameters.yaml#/MemberIdParameter'
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupDecisionRequest'
+      responses:
+        '200':
+          $ref: './components/groups/responses.yaml#/GroupRequestUpdatedResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
+
+  /groups/current/invitations/:
+    post:
+      tags: [ Groups ]
+      summary: Invite a user
+      description: |
+        Admin only, one person at a time. The identifier is a User ID, email or phone; anything else returns
+        groups.invalid_identifier (400). An unknown User ID returns groups.user_not_found. An email or phone
+        that matches no account still gets the invitation, as an invite to download the app; it is attached to
+        an account only once that email or phone is verified on it. An invitation sent by email or phone never
+        reveals the account behind it: username and user_id stay null until it is accepted. A user who is in
+        another group still receives the invitation. Invitations cannot be resent or cancelled; a declined
+        invitation and a former member can be invited again.
+      operationId: inviteToGroup
+      requestBody:
+        $ref: './components/groups/requests.yaml#/GroupInviteRequest'
+      responses:
+        '201':
+          $ref: './components/groups/responses.yaml#/GroupInvitedResponse'
+        '400':
+          $ref: './components/common/errors.yaml#/BadRequestError'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
+        '404':
+          $ref: './components/groups/errors.yaml#/GroupNotFoundError'
+        '409':
+          $ref: './components/groups/errors.yaml#/GroupConflictError'
 
   /harvest-seasons/:
     get:
@@ -598,12 +1150,18 @@ paths:
         that season; omitting it returns everything. Every transaction carries a season, pending
         buyer-created requests included. Combined with commodity_id it backs the source transactions block of
         the balance detail screen.
+
+        Without group_conversions every item is a TransactionDTO and a conversion appears as one row per input and
+        output. With group_conversions=true a conversion is one ConversionTransactionDTO item; tell the two apart by
+        the inputs field.
       operationId: listTransactions
       parameters:
         - $ref: './components/common/parameters.yaml#/SearchParameter'
         - $ref: './components/common/parameters.yaml#/PageParameter'
         - $ref: './components/common/parameters.yaml#/PageSizeParameter'
         - $ref: './components/transactions/parameters.yaml#/OrderingsParameter'
+        - $ref: './components/transactions/parameters.yaml#/TypeParameter'
+        - $ref: './components/transactions/parameters.yaml#/GroupConversionsParameter'
         - $ref: './components/transactions/parameters.yaml#/StatusParameter'
         - $ref: './components/transactions/parameters.yaml#/ActionParameter'
         - $ref: './components/transactions/parameters.yaml#/CreatedAtFromParameter'
@@ -611,6 +1169,7 @@ paths:
         - $ref: './components/transactions/parameters.yaml#/CommodityGroupIdParameter'
         - $ref: './components/transactions/parameters.yaml#/CommodityIdParameter'
         - $ref: './components/transactions/parameters.yaml#/BuyerIdParameter'
+        - $ref: './components/transactions/parameters.yaml#/CreatedByIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonStatusFilterParameter'
       responses:
@@ -630,11 +1189,16 @@ paths:
       description: |
         Downloads CSV file containing filtered transactions data based on query parameters. One row per
         transaction, each carrying the id, name, start date, end date and status of its harvest season.
+        group_conversions never merges rows here: a conversion stays one row per input and output. It only
+        makes action=buying and action=selling leave conversions out, as in the list.
         With include_chain the file also holds the upstream history of those transactions and a Tier column.
+        In a group only admins can download group data; members get 403 groups.admin_required.
       operationId: downloadTransactionListCsv
       parameters:
         - $ref: './components/common/parameters.yaml#/SearchParameter'
         - $ref: './components/transactions/parameters.yaml#/IncludeChainParameter'
+        - $ref: './components/transactions/parameters.yaml#/TypeParameter'
+        - $ref: './components/transactions/parameters.yaml#/GroupConversionsParameter'
         - $ref: './components/transactions/parameters.yaml#/StatusParameter'
         - $ref: './components/transactions/parameters.yaml#/ActionParameter'
         - $ref: './components/transactions/parameters.yaml#/CreatedAtFromParameter'
@@ -642,6 +1206,7 @@ paths:
         - $ref: './components/transactions/parameters.yaml#/CommodityGroupIdParameter'
         - $ref: './components/transactions/parameters.yaml#/CommodityIdParameter'
         - $ref: './components/transactions/parameters.yaml#/BuyerIdParameter'
+        - $ref: './components/transactions/parameters.yaml#/CreatedByIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonStatusFilterParameter'
       responses:
@@ -652,7 +1217,7 @@ paths:
         '401':
           $ref: './components/common/errors.yaml#/UnauthorizedError'
         '403':
-          $ref: './components/common/errors.yaml#/ForbiddenError'
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
 
   /transactions/download/bundle/:
     get:
@@ -663,9 +1228,12 @@ paths:
         the contents and counts of the per-transaction bundle. It takes the filters of the CSV download, so
         details, geolocations and both cover the same transactions. A farm reached through several
         transactions appears once in the zip and once in the counts.
+        In a group only admins can download group data; members get 403 groups.admin_required.
       operationId: downloadTransactionListLocationBundle
       parameters:
         - $ref: './components/common/parameters.yaml#/SearchParameter'
+        - $ref: './components/transactions/parameters.yaml#/TypeParameter'
+        - $ref: './components/transactions/parameters.yaml#/GroupConversionsParameter'
         - $ref: './components/transactions/parameters.yaml#/StatusParameter'
         - $ref: './components/transactions/parameters.yaml#/ActionParameter'
         - $ref: './components/transactions/parameters.yaml#/CreatedAtFromParameter'
@@ -673,6 +1241,7 @@ paths:
         - $ref: './components/transactions/parameters.yaml#/CommodityGroupIdParameter'
         - $ref: './components/transactions/parameters.yaml#/CommodityIdParameter'
         - $ref: './components/transactions/parameters.yaml#/BuyerIdParameter'
+        - $ref: './components/transactions/parameters.yaml#/CreatedByIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonStatusFilterParameter'
       responses:
@@ -683,7 +1252,7 @@ paths:
         '401':
           $ref: './components/common/errors.yaml#/UnauthorizedError'
         '403':
-          $ref: './components/common/errors.yaml#/ForbiddenError'
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
 
   /transactions/download/summary/:
     get:
@@ -694,9 +1263,12 @@ paths:
         farms added by hand, farms with no geodata, and how many traders the filtered transactions involve.
         The numbers equal the headers of the bundle download made with the same filters, and the endpoint
         opens no stored file.
+        In a group only admins can download group data; members get 403 groups.admin_required.
       operationId: getTransactionListLocationSummary
       parameters:
         - $ref: './components/common/parameters.yaml#/SearchParameter'
+        - $ref: './components/transactions/parameters.yaml#/TypeParameter'
+        - $ref: './components/transactions/parameters.yaml#/GroupConversionsParameter'
         - $ref: './components/transactions/parameters.yaml#/StatusParameter'
         - $ref: './components/transactions/parameters.yaml#/ActionParameter'
         - $ref: './components/transactions/parameters.yaml#/CreatedAtFromParameter'
@@ -704,6 +1276,7 @@ paths:
         - $ref: './components/transactions/parameters.yaml#/CommodityGroupIdParameter'
         - $ref: './components/transactions/parameters.yaml#/CommodityIdParameter'
         - $ref: './components/transactions/parameters.yaml#/BuyerIdParameter'
+        - $ref: './components/transactions/parameters.yaml#/CreatedByIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonIdParameter'
         - $ref: './components/harvest_seasons/parameters.yaml#/HarvestSeasonStatusFilterParameter'
       responses:
@@ -714,7 +1287,7 @@ paths:
         '401':
           $ref: './components/common/errors.yaml#/UnauthorizedError'
         '403':
-          $ref: './components/common/errors.yaml#/ForbiddenError'
+          $ref: './components/groups/errors.yaml#/GroupForbiddenError'
 
   /transactions/producer/:
     post:
@@ -740,7 +1313,7 @@ paths:
         '404':
           $ref: './components/common/errors.yaml#/NotFoundError'
         '409':
-          $ref: './components/harvest_seasons/errors.yaml#/HarvestSeasonConflictError'
+          $ref: './components/transactions/errors.yaml#/TransactionCreateConflictError'
 
   /transactions/downstream/:
     post:
@@ -754,6 +1327,9 @@ paths:
         the seller can only accept or reject that request as it stands. Balances
         are not checked here, so a request the seller cannot cover is created normally and fails on
         acceptance instead, which keeps the seller balance private.
+        A recipient who is an active group member is addressed through their group: the transaction is booked
+        on the group account, every member of the group sees it, and only the addressed member can accept or
+        reject it. Their personal balance never moves. A recipient with no group behaves as before.
       operationId: createDownstreamTransaction
       requestBody:
         $ref: './components/transactions/requests.yaml#/TransactionDownstreamCreateRequest'
@@ -769,7 +1345,7 @@ paths:
         '404':
           $ref: './components/common/errors.yaml#/NotFoundError'
         '409':
-          $ref: './components/harvest_seasons/errors.yaml#/HarvestSeasonConflictError'
+          $ref: './components/transactions/errors.yaml#/TransactionCreateConflictError'
 
   /transactions/conversion/:
     get:
@@ -798,6 +1374,7 @@ paths:
         Creates conversion transactions to transform input commodities into output commodities.
         harvest_season_id is required and must cover every input and output commodity of the recipe;
         a commodity outside it returns 400 and insufficient balance in that season returns 409.
+        Returns the created conversion, so an offline client can replace its placeholder.
       operationId: createConversionTransaction
       requestBody:
         $ref: './components/transactions/requests.yaml#/ConversionCreateRequest'
@@ -813,13 +1390,35 @@ paths:
         '404':
           $ref: './components/common/errors.yaml#/NotFoundError'
         '409':
-          $ref: './components/harvest_seasons/errors.yaml#/HarvestSeasonConflictError'
+          $ref: './components/transactions/errors.yaml#/TransactionCreateConflictError'
+
+  /transactions/conversion/{group_id}/:
+    get:
+      tags: [ Transactions ]
+      summary: Get conversion details
+      description: |
+        Returns one conversion with all of its inputs and outputs. Only its owner can read it; in a group every
+        active member can read the group's conversions.
+      operationId: getConversionDetails
+      parameters:
+        - $ref: './components/transactions/parameters.yaml#/GroupIdParameter'
+      responses:
+        '200':
+          $ref: './components/transactions/responses.yaml#/ConversionDetailResponse'
+        '401':
+          $ref: './components/common/errors.yaml#/UnauthorizedError'
+        '403':
+          $ref: './components/common/errors.yaml#/ForbiddenError'
+        '404':
+          $ref: './components/common/errors.yaml#/NotFoundError'
 
   /transactions/{transaction_id}/:
     get:
       tags: [ Transactions ]
       summary: Get transaction details
-      description: Returns detailed information about a specific transaction
+      description: |
+        Returns detailed information about a specific transaction. A group member can also open
+        their own personal transaction, for example from a geodata_missing notification.
       operationId: getTransactionDetails
       parameters:
         - $ref: './components/transactions/parameters.yaml#/TransactionIdParameter'
@@ -865,6 +1464,8 @@ paths:
         acceptance. In an active season a shortfall is covered by an automatic balance adjustment, returned
         alongside the transaction. In a past or archived season it returns 409, and the seller either raises
         the balance and accepts later, or rejects and creates its own transaction for the volume it holds.
+        A transaction addressed to a group member can be accepted or rejected only by that member; any other
+        member of the group gets 404. The registering side can still reject its own request.
       operationId: updateTransactionStatus
       parameters:
         - $ref: './components/transactions/parameters.yaml#/TransactionIdParameter'
@@ -888,7 +1489,9 @@ paths:
     patch:
       tags: [ Transactions ]
       summary: Update transaction geodata
-      description: Updates the location source and uploads geodata file for a transaction
+      description: |
+        Updates the location source and uploads geodata file for a transaction. A group member can also
+        update their own personal transaction.
       operationId: updateTransactionGeodata
       parameters:
         - $ref: './components/transactions/parameters.yaml#/TransactionIdParameter'

@@ -37,6 +37,25 @@ class TestTokenRefresh:
         assert data_response.data.access
         assert data_response.data.refresh
 
+    def test_password_changed(self, client: APIClient) -> None:
+        # Arrange
+        user = UserFactory.create(password=USER_PASSWORD)
+        refresh = RefreshToken.for_user(user)
+
+        user.set_password("N3w-S3cr3t-P455w0rd")
+        user.save(update_fields=["password"])
+
+        request_data = {
+            "refresh": str(refresh),
+        }
+
+        # Act
+        response = client.post(path=self.URL, data=request_data)
+        response_json = response.json()
+
+        # Assert
+        assert response.status_code == HTTPStatus.UNAUTHORIZED, response_json
+
     def test_invalid_token(self, client: APIClient, snapshot: SnapshotAssertion) -> None:
         # Arrange
         request_data = {

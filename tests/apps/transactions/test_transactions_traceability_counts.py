@@ -63,11 +63,12 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1 traceability counts
-        # 5. select transactions level 2 ids
-        # 6. select conversion outputs
-        assert len(queries) == 6, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1 traceability counts
+        # 6. select transactions level 2 ids
+        # 7. select conversion outputs
+        assert len(queries) == 7, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_downstream(self, client: APIClient, freezer: FrozenDateTimeFactory, snapshot: SnapshotAssertion) -> None:
         # Arrange
@@ -165,15 +166,16 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1
-        # 5. select conversion outputs level 1
-        # 6. select transactions level 2
-        # 7. select conversion outputs level 2
-        # 8. select transactions level 3
-        # 9. select conversion outputs level 3
-        # 10. select traceability counts
-        assert len(queries) == 10, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1
+        # 6. select conversion outputs level 1
+        # 7. select transactions level 2
+        # 8. select conversion outputs level 2
+        # 9. select transactions level 3
+        # 10. select conversion outputs level 3
+        # 11. select traceability counts
+        assert len(queries) == 11, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_simple_conversion(
         self,
@@ -242,16 +244,17 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1
-        # 5. select conversion outputs level 1
-        # 6. select conversion inputs level 1
-        # 7. select transactions level 2
-        # 8. select conversion outputs level 2
-        # 9. select transactions level 3
-        # 10. select conversion outputs level 3
-        # 11. select traceability counts
-        assert len(queries) == 11, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1
+        # 6. select conversion outputs level 1
+        # 7. select conversion inputs level 1
+        # 8. select transactions level 2
+        # 9. select conversion outputs level 2
+        # 10. select transactions level 3
+        # 11. select conversion outputs level 3
+        # 12. select traceability counts
+        assert len(queries) == 12, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_multilevel_conversion(
         self,
@@ -332,21 +335,22 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1
-        # 5. select conversion outputs level 1
-        # 6. select conversion inputs level 1
-        # 7. select transactions level 2
-        # 8. select conversion outputs level 2
-        # 9. select transactions level 3
-        # 10. select conversion outputs level 3
-        # 11. select conversion inputs level 3
-        # 12. select transactions level 4
-        # 13. select conversion outputs level 4
-        # 14. select transactions level 5
-        # 15. select conversion outputs level 5
-        # 16. select traceability counts
-        assert len(queries) == 16, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1
+        # 6. select conversion outputs level 1
+        # 7. select conversion inputs level 1
+        # 8. select transactions level 2
+        # 9. select conversion outputs level 2
+        # 10. select transactions level 3
+        # 11. select conversion outputs level 3
+        # 12. select conversion inputs level 3
+        # 13. select transactions level 4
+        # 14. select conversion outputs level 4
+        # 15. select transactions level 5
+        # 16. select conversion outputs level 5
+        # 17. select traceability counts
+        assert len(queries) == 17, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_conversion_multiple_inputs(
         self,
@@ -427,16 +431,17 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1
-        # 5. select conversion outputs level 1
-        # 6. select conversion inputs level 1
-        # 7. select transactions level 2
-        # 8. select conversion outputs level 2
-        # 9. select transactions level 3
-        # 10. select conversion outputs level 3
-        # 11. select traceability counts
-        assert len(queries) == 11, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1
+        # 6. select conversion outputs level 1
+        # 7. select conversion inputs level 1
+        # 8. select transactions level 2
+        # 9. select conversion outputs level 2
+        # 10. select transactions level 3
+        # 11. select conversion outputs level 3
+        # 12. select traceability counts
+        assert len(queries) == 12, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_conversion_does_not_include_unrelated_purchases(
         self,
@@ -513,16 +518,17 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1
-        # 5. select conversion outputs level 1
-        # 6. select conversion inputs level 1
-        # 7. select transactions level 2
-        # 8. select conversion outputs level 2
-        # 9. select transactions level 3
-        # 10. select conversion outputs level 3
-        # 11. select traceability counts
-        assert len(queries) == 11, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1
+        # 6. select conversion outputs level 1
+        # 7. select conversion inputs level 1
+        # 8. select transactions level 2
+        # 9. select conversion outputs level 2
+        # 10. select transactions level 3
+        # 11. select conversion outputs level 3
+        # 12. select traceability counts
+        assert len(queries) == 12, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_downstream_with_conversion(
         self,
@@ -621,18 +627,19 @@ class TestTransactionsTraceabilityCounts:
         # Queries:
         # 1. select user
         # 2. select gadgets
-        # 3. select transaction
-        # 4. select transactions level 1 (user buys oilcake from jonas -> upstream buyer=jonas, commodity=oilcake)
-        # 5. select conversion outputs level 1
-        # 6. select transactions level 2 (conv_out has seller=None -> empty)
-        # 7. select conversion outputs level 2 (conv_out found)
-        # 8. select conversion inputs level 2
-        # 9. select transactions level 3 (conv_in -> upstream buyer=jonas, commodity=palm_oil)
-        # 10. select conversion outputs level 3
-        # 11. select transactions level 4 (farmer->jonas -> upstream buyer=farmer -> empty)
-        # 12. select conversion outputs level 4
-        # 13. select traceability counts
-        assert len(queries) == 13, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
+        # 3. select active membership
+        # 4. select transaction
+        # 5. select transactions level 1 (user buys oilcake from jonas -> upstream buyer=jonas, commodity=oilcake)
+        # 6. select conversion outputs level 1
+        # 7. select transactions level 2 (conv_out has seller=None -> empty)
+        # 8. select conversion outputs level 2 (conv_out found)
+        # 9. select conversion inputs level 2
+        # 10. select transactions level 3 (conv_in -> upstream buyer=jonas, commodity=palm_oil)
+        # 11. select conversion outputs level 3
+        # 12. select transactions level 4 (farmer->jonas -> upstream buyer=farmer -> empty)
+        # 13. select conversion outputs level 4
+        # 14. select traceability counts
+        assert len(queries) == 14, queries_to_str(queries)  # noqa: PLR2004 Magic value used in comparison
 
     def test_excludes_upstream_transactions_added_after_leaf(
         self,

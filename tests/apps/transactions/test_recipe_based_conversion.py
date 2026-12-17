@@ -6,6 +6,7 @@ import pytest
 from django.urls import reverse
 from freezegun.api import FrozenDateTimeFactory
 from syrupy import SnapshotAssertion
+from syrupy.filters import props
 
 from tests.factories.balances import BalanceFactory
 from tests.factories.commodities import CommodityFactory
@@ -57,11 +58,14 @@ class TestRecipeBasedConversion:
 
         # Assert
         assert response.status_code == HTTPStatus.OK, response_json
-        assert response_json == snapshot
+        assert response_json == snapshot(exclude=props("id", "group_id"))
 
         transactions = list(
             Transaction.objects.filter(created_by_id=user.id, type=TransactionType.CONVERSION).order_by("volume")
         )
+        assert response_json["data"]["group_id"] == str(transactions[0].group_id)
+        assert [item["id"] for item in response_json["data"]["inputs"]] == [str(transactions[0].id)]
+        assert [item["id"] for item in response_json["data"]["outputs"]] == [str(transactions[1].id)]
 
         expected_transaction_count = 2
         assert len(transactions) == expected_transaction_count

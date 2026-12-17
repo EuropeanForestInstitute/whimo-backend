@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.db.models import QuerySet
+from django.db.models import JSONField, QuerySet
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 from simple_history.admin import SimpleHistoryAdmin
@@ -7,7 +7,7 @@ from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
 from unfold.sections import TableSection
 
-from whimo.contrib.utils import colored_text
+from whimo.contrib.utils import NameVariantsWidget, colored_text
 from whimo.db.models import ConversionInput, ConversionOutput, ConversionRecipe
 
 
@@ -61,13 +61,16 @@ class ConversionOutputsSection(TableSection):
 
 @admin.register(ConversionRecipe)
 class ConversionRecipeAdmin(ModelAdmin, SimpleHistoryAdmin):
+    formfield_overrides = {
+        JSONField: {"widget": NameVariantsWidget},
+    }
     list_display = ("short_id", "name", "created_at")
     list_sections = (ConversionInputsSection, ConversionOutputsSection)
-    search_fields = ("id", "name")
+    search_fields = ("id", "name", "name_variants")
     ordering = ("-created_at",)
 
     fieldsets = (
-        (_("Conversion Recipe"), {"fields": ("name",)}),
+        (_("Conversion Recipe"), {"fields": ("name", "name_variants")}),
         (_("Metadata"), {"fields": ("id", "created_at", "updated_at")}),
     )
 

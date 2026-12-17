@@ -19,6 +19,34 @@
       }),
       dict({
         'is_enabled': True,
+        'type': 'group_admin_offered',
+      }),
+      dict({
+        'is_enabled': True,
+        'type': 'group_inactive',
+      }),
+      dict({
+        'is_enabled': True,
+        'type': 'group_invited',
+      }),
+      dict({
+        'is_enabled': True,
+        'type': 'group_join_accepted',
+      }),
+      dict({
+        'is_enabled': True,
+        'type': 'group_join_rejected',
+      }),
+      dict({
+        'is_enabled': True,
+        'type': 'group_join_requested',
+      }),
+      dict({
+        'is_enabled': True,
+        'type': 'group_removed',
+      }),
+      dict({
+        'is_enabled': True,
         'type': 'transaction_accepted',
       }),
       dict({

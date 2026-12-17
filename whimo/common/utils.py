@@ -1,9 +1,11 @@
 import math
-from typing import Type, TypeVar
+from typing import Type, TypeVar, cast
+from uuid import UUID
 
 from django.contrib.auth import get_user_model as get_untyped_user_model
 from django.db.models import Model, QuerySet
 from django.utils.translation import get_language
+from rest_framework.request import Request
 
 from whimo.common.schemas.base import Pagination, PaginationRequest
 from whimo.db.models import User
@@ -13,6 +15,10 @@ T = TypeVar("T", bound=Model)
 
 def get_user_model() -> Type[User]:
     return get_untyped_user_model()
+
+
+def get_acting_user_id(request: Request) -> UUID:
+    return cast(User, request.user).acting_id
 
 
 def localized_name(name: str, name_variants: dict[str, str] | None) -> str:

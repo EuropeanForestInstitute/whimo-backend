@@ -39,6 +39,15 @@ class Notification(BaseModel):
         help_text=_("User who created this notification"),
     )
 
+    group = models.ForeignKey(
+        "db.Group",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="notifications",
+        help_text=_("Group the notification belongs to, empty for personal notifications"),
+    )
+
     history = HistoricalRecords(
         excluded_fields=(
             "pk",

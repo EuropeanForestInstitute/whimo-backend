@@ -67,6 +67,7 @@ class TestTransactionsChainCsvDownload:
             "Volume",
             "Is Automatic",
             "Created By Role",
+            "Created By",
             "Commodity ID",
             "Commodity Code",
             "Commodity Name",
@@ -78,8 +79,10 @@ class TestTransactionsChainCsvDownload:
             "Harvest Season End Date",
             "Harvest Season Status",
             "Seller ID",
+            "Seller Group ID",
             "Seller Created At",
             "Buyer ID",
+            "Buyer Group ID",
             "Buyer Created At",
         ]
 
@@ -588,6 +591,7 @@ class TestTransactionsChainCsvDownload:
         assert "seller@example.com" not in csv_content
         assert "Transaction ID" in csv_content
         assert "Seller ID" in csv_content
+        assert "Buyer ID" in csv_content
 
     def test_export_with_seller_phone_verified(
         self,

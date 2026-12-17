@@ -1,6 +1,7 @@
 from http import HTTPStatus
 
 import pytest
+from django.conf import settings
 from django.urls import reverse
 from freezegun.api import FrozenDateTimeFactory
 from pytest_mock import MockerFixture
@@ -315,11 +316,11 @@ class TestTransactionsNotificationResend:
             is_enabled=True,
         )
 
-        GCMDeviceFactory.create(user=buyer)
-        APNSDeviceFactory.create(user=buyer)
+        GCMDeviceFactory.create(user=buyer, application_id=settings.PUSH_NOTIFICATIONS_SETTINGS_FCM_APP_ID)
+        APNSDeviceFactory.create(user=buyer, application_id=settings.PUSH_NOTIFICATIONS_SETTINGS_APNS_APP_ID)
 
-        mock_gcm_send = mocker.patch("push_notifications.models.GCMDevice.send_message")
-        mock_apns_send = mocker.patch("push_notifications.models.APNSDevice.send_message")
+        mock_gcm_send = mocker.patch("whimo.contrib.tasks.notifications.fcm_send_message")
+        mock_apns_send = mocker.patch("whimo.contrib.tasks.notifications.apns_send_bulk_message")
 
         from typing import Any
 
@@ -347,8 +348,8 @@ class TestTransactionsNotificationResend:
         mock_gcm_send.assert_called_once()
         mock_apns_send.assert_called_once()
 
-        gcm_call_args = mock_gcm_send.call_args[0][0]
-        apns_call_args = mock_apns_send.call_args[0][0]
+        gcm_call_args = mock_gcm_send.call_args.args[1]
+        apns_call_args = mock_apns_send.call_args.kwargs["alert"]
 
         assert hasattr(gcm_call_args, "data")
         assert "data" in gcm_call_args.data

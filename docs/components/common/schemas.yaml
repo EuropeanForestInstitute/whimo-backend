@@ -27,7 +27,7 @@ DataResponse:
     - type: object
       properties:
         data:
-          type: [ object, array ]
+          type: [ object, array, 'null' ]
 
 Pagination:
   description: Pagination metadata

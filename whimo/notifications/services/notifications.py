@@ -8,7 +8,7 @@ from whimo.common.schemas.base import Pagination
 from whimo.common.schemas.errors import NotFound
 from whimo.common.utils import get_user_model, paginate_queryset
 from whimo.db.enums.notifications import NotificationStatus, NotificationType
-from whimo.db.models import Notification, Transaction
+from whimo.db.models import Group, Notification, Transaction
 from whimo.notifications.mappers.notifications import NotificationsMapper
 from whimo.notifications.schemas.requests import (
     NotificationListRequest,
@@ -75,6 +75,29 @@ class NotificationsService:
         return notification
 
     @staticmethod
+    def create_from_group(
+        notification_type: NotificationType,
+        group: Group,
+        member_id: UUID,
+        received_by_ids: list[UUID],
+        created_by_id: UUID | None = None,
+    ) -> list[Notification]:
+        notifications = [
+            NotificationsMapper.from_group(
+                notification_type=notification_type,
+                group=group,
+                member_id=member_id,
+                received_by_id=received_by_id,
+                created_by_id=created_by_id,
+            )
+            for received_by_id in received_by_ids
+        ]
+        for notification in notifications:
+            notification.save()
+
+        return notifications
+
+    @staticmethod
     def create_geodata_updated(transaction: Transaction, created_by_id: UUID) -> list[Notification]:
         notifications = Notification.objects.filter(
             type=NotificationType.GEODATA_MISSING,
@@ -113,6 +136,11 @@ class NotificationsService:
     @staticmethod
     def _filter_notifications(user_id: UUID, request: NotificationListRequest) -> QuerySet[Notification]:
         queryset = Notification.objects.select_related("received_by", "created_by").filter(received_by_id=user_id)
+
+        if group_id := request.group_id:
+            queryset = queryset.filter(group_id=group_id)
+        else:
+            queryset = queryset.filter(group__isnull=True)
 
         if search := request.search:
             queryset = queryset.filter(Q(type__icontains=search) | Q(data__icontains=search))

@@ -39,6 +39,24 @@ class TestUsersProfilePasswordChange:
         assert user.check_password(NEW_USER_PASSWORD)
         assert not user.check_password(USER_PASSWORD)
 
+    def test_old_tokens_stop_working(self, client: APIClient) -> None:
+        # Arrange
+        user = UserFactory.create(password=USER_PASSWORD)
+
+        request_data = {
+            "current_password": USER_PASSWORD,
+            "new_password": NEW_USER_PASSWORD,
+        }
+
+        client.login(user)
+
+        # Act
+        client.patch(path=self.URL, data=request_data)
+        response = client.get(path=reverse("users_profile"))
+
+        # Assert
+        assert response.status_code == HTTPStatus.UNAUTHORIZED, response.json()
+
     def test_invalid_current_password(self, client: APIClient, snapshot: SnapshotAssertion) -> None:
         # Arrange
         user = UserFactory.create(password=USER_PASSWORD)
